@@ -1,1 +1,42 @@
-# weather-channel
+# Local Weather Channel
+
+A full-screen weather channel for a TV: live radar loop, rotating conditions and forecast, and a scrolling ticker.
+Everything is in `index.html`. It needs internet, but no accounts or keys.
+
+## Put it on a screen
+
+- **TV's own browser:** open `https://jordanclark1985.github.io/weather-channel/?q=64108` with your own ZIP code, then bookmark it.
+- **Computer connected to the TV:** open `index.html` in a browser, choose your location, press `F` for full screen.
+- **Without GitHub Pages:** in this folder on a computer, run `python3 -m http.server 8000`, then open
+  `http://<that computer's IP address>:8000` on the TV. The computer has to stay on.
+
+The screen remembers its location. To fix one in the link instead: `index.html?q=64108`.
+Options: `&zoom=7` (5 wide to 10 close), `&units=metric`.
+
+| Key or remote | Does |
+|---|---|
+| Left / Right | Change panel |
+| Up / Down | Zoom radar |
+| Enter or L | Change location |
+| F | Full screen |
+
+## Where the data comes from
+
+| What | Source | Refresh |
+|---|---|---|
+| Radar, lower 48 states | NOAA NEXRAD via Iowa Environmental Mesonet | 2 min check, new scan every 5 |
+| Radar, elsewhere | RainViewer (personal and educational use only) | 2 min check, new scan every 10 |
+| Forecast and city temperatures | Open-Meteo (free for non-commercial use) | 10 min |
+| Backup forecast, US | National Weather Service | when Open-Meteo fails |
+| Alerts, US only | National Weather Service | 1 min |
+
+Radar and map code: Leaflet (BSD-2-Clause). Typeface: Barlow (OFL). City list: GeoNames (CC BY 4.0).
+
+Don't rely on this as your only source of severe weather warnings.
+
+## Changing it
+
+Edit the files in `src/`, not `index.html`, then rebuild:
+
+    npm i --prefix /tmp/wx leaflet@1.9.4 all-the-cities us-atlas world-atlas topojson-client topojson-simplify @fontsource/barlow-semi-condensed
+    node build.mjs /tmp/wx
