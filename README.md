@@ -39,7 +39,15 @@ Radar and map code: Leaflet (BSD-2-Clause). Typeface: Barlow (OFL). City list: G
 
 Don't rely on this as your only source of severe weather warnings.
 
+## How the radar moves
+
+Radar scans arrive about every 5 minutes. `src/radar.js` turns the images back into radar strength, measures how storms
+moved between scans, and fills the time in between by sliding them along that path. Movement between scans is estimated.
+
 ## Changing it
+
+Screens that are open check `version.json` every 2 minutes and reload themselves when a new build is published.
+
 
 Edit the files in `src/`, not `index.html`, then rebuild:
 
