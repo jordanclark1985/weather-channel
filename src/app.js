@@ -3,6 +3,8 @@
 'use strict';
 var $=function(id){return document.getElementById(id)};
 var MIN=60000;
+/* Shown until a screen has its own saved location. This file is public: keep it to town level. */
+var DEFAULT_PLACE={name:'La Crescent',lat:43.828,lon:-91.304,country:'US'};
 var SEGMENT_MS=14000, WEATHER_MS=10*MIN, ALERT_MS=MIN, RADAR_MS=2*MIN, TICKER_REM_PER_SEC=11;
 var params=new URLSearchParams(location.search);
 var store={get:function(k){try{return JSON.parse(localStorage.getItem('wx.'+k))}catch(e){return null}},
@@ -207,7 +209,7 @@ function loadAlerts(){
   var fresh=alerts.some(function(a){return before.indexOf(a.id)<0});
   if(fresh||before.length!==alerts.length||had!=='ok')refreshTicker(fresh);
   if(fresh&&urgent(alerts[0])){segIndex=0;renderSegment()}
- }).catch(function(){if(e!==epoch)return;if(alertState!=='failed'){alertState='failed';refreshTicker(false)}})}
+ }).catch(function(){if(e!==epoch)return;alertTry=Date.now()-ALERT_MS+15000;if(alertState!=='failed'){alertState='failed';refreshTicker(false)}})}
 function liveAlerts(){var n=Date.now();return alerts.filter(function(a){return !(Date.parse(a.ends||a.expires)<n)})}
 function until(a){var t=Date.parse(a.ends||a.expires)/1000;if(!t)return'';
  return 'Until '+(fmt(t,{day:'numeric'})===fmt(Date.now()/1000,{day:'numeric'})?'':fmt(t,{weekday:'long'})+' ')+hm(t)}
@@ -350,9 +352,9 @@ sized();wake();stayAwake();
 zoom=Math.max(5,Math.min(10,parseInt(params.get('zoom'),10)||store.get('zoom')||(window.innerWidth<900?7:8)));
 map.setView([39,-96],5,{animate:false});
 var la=parseFloat(params.get('lat')),lo=parseFloat(params.get('lon')),q=params.get('q'),saved=store.get('place');
-if(isFinite(la)&&isFinite(lo)&&Math.abs(la)<=85&&Math.abs(lo)<=180)go({name:params.get('name')||'Your area',lat:la,lon:lo});
+if(isFinite(la)&&isFinite(lo)&&Math.abs(la)<=85&&Math.abs(lo)<=180)go({name:params.get('name')||'Your area',lat:la,lon:lo},true);
 else if(q)search(q).then(function(r){if(r[0])go(r[0]);else{$('q').value=q;openSetup();$('msg').textContent='No match for “'+q+'”.'}},function(){if(saved)go(saved);else{$('q').value=q;openSetup();$('msg').textContent='Search is not answering. Try again in a moment.'}});
-else if(saved)go(saved);else openSetup();
+else go(saved||DEFAULT_PLACE);
 tick();setInterval(tick,1000);requestAnimationFrame(function(t){lastT=t;buildTicker();scroll(t)});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(place){aim();loadCityTemps();buildTicker()}});
 })();

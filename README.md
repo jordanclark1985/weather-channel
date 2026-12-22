@@ -5,12 +5,14 @@ Everything is in `index.html`. It needs internet, but no accounts or keys.
 
 ## Put it on a screen
 
-- **TV's own browser:** open `https://jordanclark1985.github.io/weather-channel/?q=64108` with your own ZIP code, then bookmark it.
+- **TV's own browser:** open `https://jordanclark1985.github.io/weather-channel/`, then bookmark it.
 - **Computer connected to the TV:** open `index.html` in a browser, choose your location, press `F` for full screen.
 - **Without GitHub Pages:** in this folder on a computer, run `python3 -m http.server 8000`, then open
   `http://<that computer's IP address>:8000` on the TV. The computer has to stay on.
 
-The screen remembers its location. To fix one in the link instead: `index.html?q=64108`.
+It starts on La Crescent, MN. Change the location on screen and that screen remembers it.
+Opening `index.html?lat=43.828&lon=-91.304&name=La Crescent` once also saves that exact spot on the screen.
+`index.html?q=64108` uses a ZIP code or city for that link only.
 Options: `&zoom=7` (5 wide to 10 close), `&units=metric`.
 
 | Key or remote | Does |
