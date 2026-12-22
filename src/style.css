@@ -12,12 +12,24 @@ button:focus,input:focus{outline:.25rem solid var(--amber);outline-offset:.15rem
 .leaflet-tile-pane{will-change:auto}
 .leaflet-control-attribution.leaflet-control-attribution{position:absolute}
 
-.place{position:absolute;z-index:5;left:3rem;top:2.4rem;width:31rem;background:var(--bone);color:var(--ink);padding:1rem 1.6rem 1.1rem;border-radius:.4rem .4rem 0 0}
+.place{position:absolute;z-index:5;left:3rem;top:2.4rem;width:29rem;background:var(--bone);color:var(--ink);padding:1rem 1.6rem 1.1rem;border-radius:.4rem .4rem 0 0}
 .place h1{font-size:3rem;line-height:1.2;margin:-.25rem 0 -.2rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .place p{font-size:1.6rem;font-weight:600;color:#3f5665;display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
-.panel{position:absolute;z-index:5;left:3rem;top:9.55rem;width:31rem;background:var(--ink);padding:1.2rem 1.6rem 1rem;border-radius:0 0 .4rem .4rem}
-.panel h2{font-size:1.7rem;font-weight:600;color:var(--amber);margin-bottom:.8rem}
-.seg{height:35.4rem;overflow:hidden}
+.homebox{position:absolute;z-index:5;left:3rem;top:9.55rem;width:29rem;height:40.6rem;overflow:hidden;background:var(--ink);padding:1rem 1.6rem;border-radius:0 0 .4rem .4rem}
+.homebox .big b{font-size:7.6rem}.homebox .big svg{width:7rem;height:7rem}.homebox .cond{font-size:2.3rem;margin:.1rem 0 .2rem}
+.hl{display:flex;justify-content:space-between;font-size:1.7rem;font-weight:600;font-variant-numeric:tabular-nums}
+.amounts{background:var(--ink2);border-radius:.3rem;margin:.8rem -.6rem .6rem;padding:.4rem .6rem .5rem;font-variant-numeric:tabular-nums}
+.amounts div{display:flex;font-size:1.85rem;line-height:2.45rem}.amounts span{width:6.4rem;font-weight:600}.amounts b{flex:1;text-align:right;font-weight:600}
+.amounts .h{font-size:1.35rem;line-height:1.7rem}.amounts .h b{color:var(--dim);font-weight:500}.amounts .rain{color:var(--cool)}
+.grid{display:flex;flex-wrap:wrap;justify-content:space-between}
+.grid div{width:47.5%;display:flex;justify-content:space-between;align-items:center;border-bottom:.1rem solid var(--line);height:2.3rem;font-size:1.45rem;white-space:nowrap}
+.grid.tight div{height:1.9rem}
+.grid span{color:var(--dim)}.grid b{font-weight:600;font-variant-numeric:tabular-nums}
+.station{font-size:1.35rem;color:var(--dim);margin-top:.5rem}
+.panel{position:absolute;z-index:5;right:3rem;top:2.4rem;width:27rem;background:var(--ink);padding:1.2rem 1.6rem 1rem;border-radius:.4rem}
+.panel h2,.homebox h2{font-size:1.7rem;font-weight:600;color:var(--amber);margin-bottom:.7rem}
+.homebox h2{margin-bottom:0}
+.seg{height:34rem;overflow:hidden}
 .seg.enter{animation:enter .45s ease-out}
 @keyframes enter{from{opacity:0;transform:translateX(-1.2rem)}to{opacity:1;transform:none}}
 .pips{display:flex;margin-top:.8rem}
@@ -32,13 +44,13 @@ svg.wx{display:block;overflow:visible}
 .facts div{display:flex;justify-content:space-between;border-top:.1rem solid var(--line);padding:.45rem 0;font-size:1.75rem}
 .facts span{color:var(--dim)}.facts b{font-weight:600;font-variant-numeric:tabular-nums}
 .row{display:flex;align-items:center;border-top:.1rem solid var(--line);font-size:1.9rem;font-weight:600;font-variant-numeric:tabular-nums}
-.hours .row{height:4rem}.days .row{height:4.55rem}
-.row.part .t{width:15rem;white-space:nowrap}.row.part .deg{width:4.6rem}
-.row .amt{flex:1;color:var(--cool);font-size:1.7rem}.row .gust{font-size:1.7rem;color:var(--dim)}
-.words{border-top:.1rem solid var(--line);padding:.35rem 0 .5rem}.words h3{font-size:1.8rem;font-weight:600}
-.words p{font-size:1.42rem;line-height:1.18;color:#d3dee3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;overflow:hidden}
-.row .t{width:6.8rem}.row svg{width:3.2rem;height:3.2rem}
-.row .deg{width:6rem;text-align:right;font-size:2.3rem}
+.hours .row{height:3.85rem}.days .row{height:4.4rem}
+.row.part{font-size:1.7rem}.row.part .t{width:11.9rem;white-space:nowrap}.row.part .deg{width:4.4rem}.row.part svg{width:2.8rem;height:2.8rem}
+.row .amt{flex:1;color:var(--cool);font-size:1.65rem;line-height:1.15}.row .gust{font-size:1.7rem;color:var(--dim)}
+.words{border-top:.1rem solid var(--line);padding:.35rem 0 .5rem}.words h3{font-size:2.1rem;font-weight:600}
+.words p{font-size:1.7rem;line-height:1.24;color:#d3dee3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:14;overflow:hidden}
+.row .t{width:5.8rem}.row svg{width:3.2rem;height:3.2rem}
+.row .deg{width:5rem;text-align:right;font-size:2.3rem}
 .row .rain{flex:1;text-align:right;color:var(--cool)}
 .days .t{width:5.2rem}.days .rain{width:5rem;flex:none}
 .days .lo{width:4.2rem;text-align:right;color:var(--dim)}.days .hi{width:4rem;text-align:right}
@@ -48,16 +60,16 @@ svg.wx{display:block;overflow:visible}
 .alert h3{display:inline-block;font-size:2.2rem;line-height:1.15;font-weight:700;background:var(--amber);color:var(--ink);padding:.2rem .8rem;border-radius:.2rem}
 .alert.severe h3{background:var(--red);color:#fff}
 .alert p{margin-top:.5rem;font-size:1.6rem}.alert .u{font-weight:600}
-.alert .d{color:var(--dim);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
-.alert.brief .d{-webkit-line-clamp:2}
+.alert .d{color:var(--dim);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:12;overflow:hidden}
+.alert.brief .d{-webkit-line-clamp:3}
 
 .city{white-space:nowrap;transform:translate(-50%,-50%);display:inline-block;text-align:center;line-height:1;text-shadow:0 0 .4rem #06101a,0 0 .4rem #06101a,0 .1rem .2rem #06101a}
 .city b{display:block;font-size:2.5rem;font-weight:700}.city span{font-size:1.45rem;font-weight:600}
 .home{position:relative}
 .home i{position:absolute;left:-.8rem;top:-.8rem;width:1.6rem;height:1.6rem;border-radius:50%;background:var(--amber);border:.3rem solid var(--ink)}
 
-.radar{position:absolute;z-index:5;right:3rem;bottom:18.8rem;width:33rem;background:var(--ink);border-radius:.4rem;padding:.9rem 1.3rem 1rem}
-.radar .top{display:flex;justify-content:space-between;font-size:2.1rem;font-weight:600;font-variant-numeric:tabular-nums}
+.radar{position:absolute;z-index:5;right:3rem;bottom:18.8rem;width:27rem;background:var(--ink);border-radius:.4rem;padding:.9rem 1.3rem 1rem}
+.radar .top{display:flex;justify-content:space-between;white-space:nowrap;font-size:1.75rem;font-weight:600;font-variant-numeric:tabular-nums}
 .radar .top span:last-child{color:var(--amber)}
 .track{position:relative;height:.5rem;margin:.7rem 0 .8rem;border-radius:.25rem;overflow:hidden}.track i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--amber)}.track #ahead{background:var(--cool)}
 .radar.ahead .top{color:var(--cool)}.radar.ahead .top span:last-child{color:var(--cool)}
@@ -80,7 +92,7 @@ svg.wx{display:block;overflow:visible}
 .ticker .run span{margin-right:5rem}
 .ticker.severe{background:var(--red);color:#fff}.ticker.severe .tag{background:#fff;color:var(--red)}
 
-.tools{position:absolute;z-index:7;right:3rem;top:2.4rem;display:flex;transition:opacity .3s}
+.tools{position:absolute;z-index:7;right:31.5rem;top:2.4rem;display:flex;transition:opacity .3s}
 .tools button{background:var(--ink);height:4rem;min-width:4rem;padding:0 1.4rem;margin-left:.7rem;font-size:1.6rem;font-weight:600}
 .tools button:hover{background:var(--ink2)}
 body.idle .tools{opacity:0}body.idle .tools:focus-within{opacity:1}
@@ -98,6 +110,7 @@ body.idle .tools{opacity:0}body.idle .tools:focus-within{opacity:1}
 
 @media (max-width:900px),(orientation:portrait){
  html{font-size:1.72vw}
+ .homebox{display:none}
  .place{left:0;right:0;top:0;width:auto;border-radius:0}
  .panel{left:0;right:0;width:auto;top:auto;bottom:16.4rem;border-radius:0}
  .seg{height:31rem}
@@ -107,5 +120,5 @@ body.idle .tools{opacity:0}body.idle .tools:focus-within{opacity:1}
  .radar{top:8rem;bottom:auto;right:1rem;width:30rem}.credit{top:18.2rem;bottom:auto;right:1rem;left:1rem;text-align:right;font-size:1.4rem}
  .tools{top:23rem;right:1rem}
 }
-@media (max-width:900px) and (orientation:landscape){html{font-size:1.1vw}.panel{width:44rem;right:auto}.place{width:44rem;right:auto}.row.row{height:3rem}.radar{top:auto;bottom:18.8rem}.credit{top:auto;bottom:16.8rem;left:46rem}.panel.panel{bottom:16.4rem;top:auto}.seg.seg{height:24rem}.tools{top:1rem}}
+@media (max-width:900px) and (orientation:landscape){html{font-size:1.1vw}.panel{width:44rem;right:auto;left:0}.place{width:44rem;right:auto}.row.row{height:3rem}.radar{top:auto;bottom:18.8rem}.credit{top:auto;bottom:16.8rem;left:46rem}.panel.panel{bottom:16.4rem;top:auto}.seg.seg{height:24rem}.tools{top:1rem}}
 @media (prefers-reduced-motion:reduce){.seg.enter{animation:none}}
