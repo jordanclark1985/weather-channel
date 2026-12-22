@@ -28,8 +28,11 @@ Options: `&zoom=7` (5 wide to 10 close), `&units=metric`.
 |---|---|---|
 | Radar, lower 48 states | NOAA NEXRAD via Iowa Environmental Mesonet | 2 min check, new scan every 5 |
 | Radar, elsewhere | RainViewer (personal and educational use only) | 2 min check, new scan every 10 |
-| Forecast and city temperatures | Open-Meteo (free for non-commercial use) | 10 min |
-| Backup forecast, US | National Weather Service | when Open-Meteo fails |
+| Future radar, lower 48, 48 hours ahead | NOAA HRRR model via Iowa Environmental Mesonet | 10 min check, new run hourly |
+| Forecast, 16 days ahead | Open-Meteo (free for non-commercial use) | 5 min |
+| City temperatures | Open-Meteo | 15 min |
+| Written forecast, US | National Weather Service | 10 min |
+| Backup forecast, US, 7 days | National Weather Service | when Open-Meteo fails |
 | Alerts, US only | National Weather Service | 1 min |
 
 Radar and map code: Leaflet (BSD-2-Clause). Typeface: Barlow (OFL). City list: GeoNames (CC BY 4.0).
