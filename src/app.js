@@ -82,6 +82,7 @@ function aim(){
  if(zoom>=7&&place.lon<-60&&place.lat>17)counties.addTo(map);else map.removeLayer(counties);
  player.resize(a.bottom);pickCities();drawCities()}
 function pickCities(){
+ var mu=$('music').getBoundingClientRect();
  var a=openArea(),s=map.getSize(),rem=parseFloat(getComputedStyle(document.documentElement).fontSize);
  var r=document.querySelector('.radar').getBoundingClientRect(),home=map.latLngToContainerPoint([place.lat,place.lon]);
  var used=[{x:home.x,y:home.y}];shownCities=[];
@@ -89,6 +90,7 @@ function pickCities(){
   var c=CITIES[i],p=map.latLngToContainerPoint([c[1],c[2]]),m=6*rem;
   if(p.x<a.left+m||p.x>a.right-m||p.y<a.top+4*rem||p.y>a.bottom-3*rem)continue;
   if(p.x>r.left-m&&p.x<r.right+m&&p.y>r.top-3*rem&&p.y<r.bottom+3*rem)continue;
+  if(mu.width&&p.x>mu.left-m&&p.x<mu.right+m&&p.y>mu.top-3*rem&&p.y<mu.bottom+3*rem)continue;
   if(used.some(function(u){return Math.abs(u.x-p.x)<13*rem&&Math.abs(u.y-p.y)<8*rem}))continue;
   used.push(p);shownCities.push({name:c[0],lat:c[1],lon:c[2],t:null})}}
 function drawCities(){
@@ -387,7 +389,7 @@ function tick(){
  if(futureAt&&n-futureAt>FUTURE_MS)loadFuture();
  if(n-radarAt>RADAR_MS)loadRadar();
  /* A daily fresh start keeps TV browsers from slowing down, but only while online. */
- if(n-started>24*60*MIN&&!wxFail&&n-wxAt<WEATHER_MS+MIN&&$('setup').hidden)location.reload()}
+ if(n-started>24*60*MIN&&!wxFail&&n-wxAt<WEATHER_MS+MIN&&$('setup').hidden&&!musicHold())location.reload()}
 
 function go(p,remember){
  place=p;epoch++;wx=null;wxAt=0;wxFail=false;alerts=[];alertState='none';texts=[];grid=null;station=null;nwsInfo=null;textPage=0;lastAlertCount=0;segIndex=1;
@@ -423,6 +425,17 @@ $('unit').onclick=function(){store.set('units',metric?'imperial':'metric');param
 $('close').onclick=function(){$('setup').hidden=true};
 $('open').onclick=openSetup;
 $('full').onclick=function(){var d=document,e=d.documentElement;if(d.fullscreenElement)d.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen();else if(e.webkitRequestFullscreen)e.webkitRequestFullscreen()};
+/* ---------- music: Spotify's own player, unmodified ---------- */
+var PLAYLIST='5KYRkpVucXhGRWvdB0lK7g',musicUsed=false;
+function setMusic(on){
+ var m=$('music');m.innerHTML='';m.hidden=!on;musicUsed=false;$('mbtn').setAttribute('aria-expanded',on);$('mbtn').textContent=on?'Close music':'Music';store.set('music',on?'on':'off');
+ if(on){var f=document.createElement('iframe');f.title='Spotify playlist';f.setAttribute('allow','autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');f.height=80;f.src='https://open.spotify.com/embed/playlist/'+PLAYLIST;m.appendChild(f)}
+ if(place){aim();loadCityTemps()}}
+$('mbtn').onclick=function(){setMusic($('music').hidden)};
+/* A reload would stop the music, so once the player has been used reloads wait for the 4 AM hour. */
+function musicHold(){return musicUsed&&new Date().getHours()!==4}
+window.addEventListener('blur',function(){setTimeout(function(){var a=document.activeElement;if(a&&a.tagName==='IFRAME')musicUsed=true},0)});
+if(store.get('music')==='on')setMusic(true);
 function setZoom(z){z=Math.max(5,Math.min(10,z));if(z===zoom||!place)return;zoom=z;store.set('zoom',z);clearRadar();aim();loadRadar();loadCityTemps()}
 $('zin').onclick=function(){setZoom(zoom+1)};$('zout').onclick=function(){setZoom(zoom-1)};
 
@@ -446,11 +459,11 @@ document.addEventListener('visibilitychange',stayAwake);document.addEventListene
 /* ---------- pick up new versions of this page ---------- */
 var VERSION='/*VERSION*/';
 function checkVersion(){
- if(location.protocol.indexOf('http')!==0||!$('setup').hidden)return;
+ if(location.protocol.indexOf('http')!==0||!$('setup').hidden||musicHold())return;
  getJSON('version.json?t='+Date.now()).then(function(j){
   if(!j.v||j.v===VERSION)return;
   /* Refresh the browser's stored copy first, and only reload once it really holds the new version. */
-  return fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){if(t.indexOf("VERSION='"+j.v+"'")>0&&$('setup').hidden)location.reload()})}).catch(function(){})}
+  return fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){if(t.indexOf("VERSION='"+j.v+"'")>0&&$('setup').hidden&&!musicHold())location.reload()})}).catch(function(){})}
 setInterval(checkVersion,2*MIN);
 
 /* ---------- start ---------- */

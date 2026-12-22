@@ -22,6 +22,12 @@ Options: `&zoom=7` (5 wide to 10 close), `&units=metric`.
 | Enter or L | Change location |
 | F | Full screen |
 
+## Music
+
+The **Music** button opens Spotify's embedded player. Press play in it. Browsers don't let a page start music by itself.
+Full songs need a Spotify login in the same browser; otherwise Spotify plays short previews.
+To change the playlist, edit `PLAYLIST` in `src/app.js`. While music is in use, page reloads wait until 4 AM.
+
 ## Where the data comes from
 
 | What | Source | Refresh |
