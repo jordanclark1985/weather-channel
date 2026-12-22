@@ -24,7 +24,9 @@ Options: `&zoom=7` (5 wide to 10 close), `&units=metric`.
 
 ## Music
 
-The **Music** button opens Spotify's embedded player. Press play in it. Browsers don't let a page start music by itself.
+The page opens Spotify's embedded player and tries to start the playlist. Browsers block sound on a freshly opened page
+until something is pressed, so press any button once. After that it restarts by itself when the page reloads, and it
+loops. **Close music** turns it off on that screen.
 Full songs need a Spotify login in the same browser; otherwise Spotify plays short previews.
 To change the playlist, edit `PLAYLIST` in `src/app.js`. While music is in use, page reloads wait until 4 AM.
 

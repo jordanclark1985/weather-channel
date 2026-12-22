@@ -425,17 +425,44 @@ $('unit').onclick=function(){store.set('units',metric?'imperial':'metric');param
 $('close').onclick=function(){$('setup').hidden=true};
 $('open').onclick=openSetup;
 $('full').onclick=function(){var d=document,e=d.documentElement;if(d.fullscreenElement)d.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen();else if(e.webkitRequestFullscreen)e.webkitRequestFullscreen()};
-/* ---------- music: Spotify's own player, unmodified ---------- */
-var PLAYLIST='5KYRkpVucXhGRWvdB0lK7g',musicUsed=false;
+/* ---------- music: Spotify's own player, started for you ---------- */
+var PLAYLIST='5KYRkpVucXhGRWvdB0lK7g',musicUsed=false,spotifyApi=null,music=null;
+/* Browsers block sound until something on the page has been pressed. After one press it may play, reloads included. */
 function setMusic(on){
- var m=$('music');m.innerHTML='';m.hidden=!on;musicUsed=false;$('mbtn').setAttribute('aria-expanded',on);$('mbtn').textContent=on?'Close music':'Music';store.set('music',on?'on':'off');
- if(on){var f=document.createElement('iframe');f.title='Spotify playlist';f.setAttribute('allow','autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');f.height=80;f.src='https://open.spotify.com/embed/playlist/'+PLAYLIST;m.appendChild(f)}
+ var m=$('music');if(music){clearTimeout(music.hint);clearTimeout(music.plain);clearTimeout(music.end)}
+ music=null;musicUsed=false;m.innerHTML='';m.className='music';m.hidden=!on;
+ $('mbtn').setAttribute('aria-expanded',on);$('mbtn').textContent=on?'Close music':'Music';store.set('music',on?'on':'off');
+ if(on){
+  var s=music={started:false,ctl:null};m.appendChild(el('p','','Press any button to start the music'));m.appendChild(el('div'));
+  s.plain=setTimeout(function(){plainPlayer(s)},15000);
+  if(spotifyApi)controlled(s);else if(!$('sp-api')){
+   window.onSpotifyIframeApiReady=function(a){spotifyApi=a;if(music)controlled(music)};
+   var t=document.createElement('script');t.id='sp-api';t.async=true;t.src='https://open.spotify.com/embed/iframe-api/v1';t.onerror=function(){t.parentNode.removeChild(t);if(music)plainPlayer(music)};document.head.appendChild(t)}}
  if(place){aim();loadCityTemps()}}
-$('mbtn').onclick=function(){setMusic($('music').hidden)};
-/* A reload would stop the music, so once the player has been used reloads wait for the 4 AM hour. */
+function controlled(s){
+ if(s!==music||s.ctl||s.isPlain)return;
+ spotifyApi.createController($('music').lastChild,{uri:'spotify:playlist:'+PLAYLIST,width:'100%',height:80},function(c){
+  if(s!==music){c.destroy();return}
+  s.ctl=c;
+  c.addListener('ready',function(){clearTimeout(s.plain);if(s.ready)return;s.ready=true;c.play();s.hint=setTimeout(function(){if(s===music&&!s.started)$('music').className='music waiting'},5000)});
+  c.addListener('playback_update',function(e){
+   var d=e.data||{};if(s!==music)return;
+   if(!d.isPaused&&d.position>0){s.started=musicUsed=true;$('music').className='music';clearTimeout(s.end);s.end=0}
+   /* Stopped at the edge of a track, not mid-song, means the playlist ran out: start it over. */
+   else if(d.isPaused&&s.started&&d.duration>0&&(d.position===0||d.duration-d.position<1500)){if(!s.end)s.end=setTimeout(function(){s.end=0;if(s!==music)return;c.loadUri('spotify:playlist:'+PLAYLIST);setTimeout(function(){if(s===music)c.play()},3000)},20000)}
+   else if(d.isPaused){clearTimeout(s.end);s.end=0}})})}
+/* If Spotify's control script is unavailable, show the ordinary player, which needs its play button pressed. */
+function plainPlayer(s){
+ if(s!==music||s.ready||s.isPlain)return;s.isPlain=true;clearTimeout(s.plain);if(s.ctl)s.ctl.destroy();
+ var m=$('music'),f=document.createElement('iframe');m.innerHTML='';f.title='Spotify playlist';f.setAttribute('allow','autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');f.height=80;f.src='https://open.spotify.com/embed/playlist/'+PLAYLIST;m.appendChild(f)}
+function musicWaiting(){return music&&music.ready&&!music.started}
+function nudgeMusic(){if(musicWaiting())music.ctl.play()}
+$('mbtn').onclick=function(e){e.stopPropagation();setMusic($('music').hidden)};
+document.addEventListener('click',nudgeMusic);document.addEventListener('keydown',nudgeMusic);
+/* Reloads start the playlist from the top, so once music has played they wait for the 4 AM hour. */
 function musicHold(){return musicUsed&&new Date().getHours()!==4}
 window.addEventListener('blur',function(){setTimeout(function(){var a=document.activeElement;if(a&&a.tagName==='IFRAME')musicUsed=true},0)});
-if(store.get('music')==='on')setMusic(true);
+setMusic(store.get('music')!=='off');
 function setZoom(z){z=Math.max(5,Math.min(10,z));if(z===zoom||!place)return;zoom=z;store.set('zoom',z);clearRadar();aim();loadRadar();loadCityTemps()}
 $('zin').onclick=function(){setZoom(zoom+1)};$('zout').onclick=function(){setZoom(zoom-1)};
 
@@ -448,7 +475,7 @@ document.addEventListener('keydown',function(e){
  if(k==='ArrowRight')renderSegment(1);else if(k==='ArrowLeft')renderSegment(-1);
  else if(k==='ArrowUp')setZoom(zoom+1);else if(k==='ArrowDown')setZoom(zoom-1);
  else if(k==='f'||k==='F')$('full').onclick();
- else if(k==='l'||k==='L'||(k==='Enter'&&document.activeElement===document.body)){openSetup();e.preventDefault()}});
+ else if(k==='l'||k==='L'||(k==='Enter'&&document.activeElement===document.body&&!musicWaiting())){openSetup();e.preventDefault()}});
 var idle;function wake(){document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(function(){document.body.classList.add('idle')},4000)}
 ['mousemove','touchstart','click'].forEach(function(n){document.addEventListener(n,wake)});
 var rs;function sized(){rootRem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16}
