@@ -47,6 +47,9 @@ svg.wx{display:block;overflow:visible}
 .hours .row{height:3.85rem}.days .row{height:4.4rem}
 .row.part{font-size:1.7rem}.row.part .t{width:11.9rem;white-space:nowrap}.row.part .deg{width:4.4rem}.row.part svg{width:2.8rem;height:2.8rem}
 .row .amt{flex:1;color:var(--cool);font-size:1.65rem;line-height:1.15}.row .gust{font-size:1.7rem;color:var(--dim)}
+.site{display:flex;align-items:center;justify-content:space-between;border-top:.1rem solid var(--line);height:4.4rem}.site div{min-width:0;flex:1}
+.site b,.site span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.site b{font-size:1.7rem;font-weight:600;line-height:1.25}.site span{font-size:1.4rem;line-height:1.25;color:var(--dim)}
+.site i{font-style:normal;font-size:2.3rem;font-weight:600;margin-left:.8rem;font-variant-numeric:tabular-nums}.site.snow i{font-size:1.7rem;color:var(--cool)}.site.cold span{color:var(--cool)}
 .words{border-top:.1rem solid var(--line);padding:.35rem 0 .5rem}.words h3{font-size:2.1rem;font-weight:600}
 .words p{font-size:1.7rem;line-height:1.24;color:#d3dee3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:14;overflow:hidden}
 .row .t{width:5.8rem}.row svg{width:3.2rem;height:3.2rem}
@@ -116,7 +119,7 @@ body.idle .tools{opacity:0}body.idle .tools:focus-within{opacity:1}
  .panel{left:0;right:0;width:auto;top:auto;bottom:16.4rem;border-radius:0}
  .seg{height:31rem}
  .strip{padding:0}.strip .head{width:11rem;padding:0 .6rem 0 1rem}.strip .head b{font-size:1.6rem}.day:nth-child(n+8){display:none}#snote{display:none}
- .hours .row:nth-child(n+7){display:none}.days .row{height:3.6rem}.big b{font-size:7rem}.big svg{width:7rem;height:7rem}
+ .hours .row:nth-child(n+7){display:none}.days .row{height:3.6rem}.site:nth-child(n+7){display:none}.big b{font-size:7rem}.big svg{width:7rem;height:7rem}
  .facts div:nth-child(n+5){display:none}
  .radar{top:8rem;bottom:auto;right:1rem;width:30rem}.credit{top:18.2rem;bottom:auto;right:1rem;left:1rem;text-align:right;font-size:1.4rem}
  .tools{top:23rem;right:1rem}.hint{left:1rem;bottom:58rem}

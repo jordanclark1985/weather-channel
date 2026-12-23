@@ -140,7 +140,7 @@ function loadFuture(){
   /* The model grid is about 3 km, so coarser tiles lose nothing and spare the TV's memory. */
   player.load('future',list,{kind:'n0q',max:6,coarser:1},function(ok){if(!ok)again();else credits()})}).catch(function(){if(e===epoch)again()})}
 var radarCredit='';
-function credits(){$('credit').textContent=[radarCredit,player.has('future')?'Future radar: NOAA HRRR':'','Forecast: '+(wx&&wx.source||'Open-Meteo'),inUS(place)?'Alerts: NWS':'','Map: US Census, Natural Earth, GeoNames'].filter(Boolean).join('  ·  ')}
+function credits(){$('credit').textContent=[radarCredit,player.has('future')?'Future radar: NOAA HRRR':'','Forecast: '+(wx&&wx.source||'Open-Meteo'),inUS(place)?'Alerts: NWS':'',nearby.length?'Local readings: state DOTs, NWS':'','Map: US Census, Natural Earth, GeoNames'].filter(Boolean).join('  ·  ')}
 function radarFailed(){
  radarAt=Date.now()-RADAR_MS+MIN; /* try again in a minute */
  if(!player.has('past')){$('rlabel').textContent='Radar unavailable, retrying';$('rtime').textContent=''}}
@@ -196,9 +196,36 @@ function loadText(){
  nwsHere().then(function(p){
   getJSON(p.forecast).then(function(j){if(e!==epoch)return;texts=j.properties.periods.map(function(p){return{name:p.name,text:p.detailedForecast,end:Date.parse(p.endTime)}});refreshTicker(false)}).catch(retry);
   getJSON(p.forecastGridData).then(function(j){if(e!==epoch)return;grid=readGrid(j.properties);drawHome();refreshTicker(false)}).catch(retry);
-  getJSON(p.observationStations).then(function(j){var f=j.features[0];return getJSON(f.id+'/observations/latest').then(function(o){if(e!==epoch)return;
+  getJSON(p.observationStations).then(function(j){if(e===epoch)loadNearby(j.features);var f=j.features[0];return getJSON(f.id+'/observations/latest').then(function(o){if(e!==epoch)return;
    var q=o.properties;station={name:f.properties.name.split(/,| - /)[0],at:Date.parse(q.timestamp)/1000,temp:q.temperature.value,bar:q.barometricPressure&&q.barometricPressure.value,vis:q.visibility&&q.visibility.value,km:(f.properties.distance&&f.properties.distance.value||0)/1000};drawHome()})}).catch(function(){})
  }).catch(retry)}
+
+/* ---------- readings from sensors and observers near this place, US ---------- */
+var nearby=[],newSnow=[],NEAR_KM=40;
+function kmTo(la,lo){return Math.sqrt(Math.pow(la-place.lat,2)+Math.pow((lo-place.lon)*Math.cos(place.lat*Math.PI/180),2))*111.2}
+function siteName(n){
+ n=n.replace(/\b(MP|Mile ?Post)\b.*$/i,'').replace(/\s*\bat\s*$/i,'').replace(/\s+[-@]\s*|\s*@\s*/g,', ').replace(/[\s,-]+$/,'').trim();
+ n=n.replace(/\s+\d+(\.\d+)?\s?[NSEW]{1,3}$/,'').replace(/-\d+ [NSEW]{1,3}$/,''); /* 4NNW: observer's distance from town */
+ if(n===n.toUpperCase()&&!/\d/.test(n))n=n.toLowerCase().replace(/\b[a-z]/g,function(c){return c.toUpperCase()});
+ return n.replace(/U\.S\.\s*/,'US ')}
+function loadNearby(feats){
+ /* The weather stations around here tell which states to ask: near a border that is more than one. */
+ var e=epoch,states=[],jobs=[],rows=[],snow=[],ok=0;
+ feats.slice(0,12).forEach(function(f){var c=f.geometry.coordinates,m=/zones\/county\/([A-Z]{2})C/.exec(f.properties.county||'')||/zones\/forecast\/([A-Z]{2})Z/.exec(f.properties.forecast||'');if(m&&states.indexOf(m[1])<0&&kmTo(c[1],c[0])<90)states.push(m[1])});
+ states.slice(0,3).forEach(function(s){['RWIS','ASOS','COOP'].forEach(function(n){jobs.push([s+'_'+n,n])})});
+ (function next(){
+  var j=jobs.shift();if(e!==epoch)return;
+  if(!j){if(!ok)return;nearby=rows.sort(function(a,b){return a.km-b.km});newSnow=snow.sort(function(a,b){return a.km-b.km});refreshTicker(false);return}
+  getJSON(IEM+'/api/1/currents.json?network='+j[0]).then(function(r){ok++;r.data.forEach(function(x){
+   if(x.lat==null||x.lon==null)return;var km=kmTo(x.lat,x.lon),at=Date.parse(x.utc_valid)/1000,old=Date.now()/1000-at;if(km>NEAR_KM||!(old>-900))return;
+   if(j[1]==='COOP'){if(x.snow>=.1&&old<86400)snow.push({name:siteName(x.name),km:km,mm:x.snow*25.4,at:at});return}
+   if(old>5400||x.tmpf==null&&x.tsf0==null)return;
+   rows.push({name:siteName(x.name),km:km,at:at,temp:x.tmpf,gust:x.gust!=null?x.gust*1.1508:null,wind:x.sknt!=null?x.sknt*1.1508:null,road:x.tsf0!=null?x.tsf0:null,state:x.scond0||''})})}).catch(function(){}).then(next)})()}
+function nearLive(){var n=Date.now()/1000;return nearby.filter(function(x){return n-x.at<7200})}
+function snowLive(){var n=Date.now()/1000;return newSnow.filter(function(x){return n-x.at<86400})}
+function roadText(x){var c=x.state.toLowerCase(),t=F(x.road);return'road '+t+(/^(dry|wet|moist|damp|icy?|snow|frost|slush|black ice|ice watch|ice warning|snow\/ice watch|snow\/ice warning|chemically wet|trace moisture)$/.test(c)?', '+c:x.road<=32?', below freezing':'')}
+function F(v){return deg(metric?(v-32)*5/9:v)}
+function away(km){return metric?Math.round(km)+' km':Math.round(km/1.609)+' mi'}
 
 /* ---------- the home box ---------- */
 /* National Weather Service numbers for the 2.5 km square around this spot, as time slices. */
@@ -311,6 +338,15 @@ var segments=[
    if(snow>1.2)a.push(depth(snow,1)+' snow');if(ice>.25)a.push(depth(ice,0)+' ice');if(wet>.25&&a.length<2)a.push(depth(wet,0)+' rain');
    r.innerHTML='<span class="t">'+dayName(x.t)+'</span><span class="amt"></span><span class="gust"></span>';
    r.children[1].innerHTML=a.join('<br>')||(snow===null&&wet===null?pct(x.rain)+' chance':'Dry');r.children[2].textContent=gust==null?'':'Gusts '+Math.round(gust);w.appendChild(r)});b.appendChild(w)}},
+ {title:'Measured near you',when:function(){return nearLive().length+snowLive().length>0},draw:function(b){
+  var w=el('div','near'),sn=snowLive().slice(0,3);
+  sn.forEach(function(x){add(x.name,away(x.km)+' away, at '+hm(x.at),depth(x.mm,1)+' new snow','snow')});
+  /* Road sensors first, then the nearest of the rest, shown nearest first. */
+  var l=nearLive(),r=l.filter(function(x){return x.road!==null}).slice(0,4);l.forEach(function(x){if(r.length<7-sn.length&&r.indexOf(x)<0)r.push(x)});
+  r.slice(0,7-sn.length).sort(function(a,b){return a.km-b.km}).forEach(function(x){
+   add(x.name,away(x.km)+(x.road!==null?', '+roadText(x):x.gust>=15?', gusts '+speed(metric?x.gust*1.609:x.gust):x.wind!=null?', '+(x.wind<1?'calm':'wind '+speed(metric?x.wind*1.609:x.wind)):''),x.temp==null?'':F(x.temp),x.road!==null&&x.road<=32?'cold':'')});
+  function add(n,s,v,cls){var r=el('div','site '+cls),t=el('div');t.appendChild(el('b','',n));t.appendChild(el('span','',s));r.appendChild(t);r.appendChild(el('i','',v));w.appendChild(r)}
+  b.appendChild(w)}},
  {title:'Forecast in detail',stay:20000,when:function(){return liveTexts().length},draw:function(b){
   /* one period at a time in large type, moving on each time this panel comes round */
   var l=liveTexts().slice(0,4),t=l[textPage++%l.length],n=el('div','words');n.appendChild(el('h3','',t.name));n.appendChild(el('p','',t.text));b.appendChild(n)}}
@@ -352,6 +388,8 @@ function tickerItems(){
   var wet=h.slice(0,24).filter(function(x){return x.rain>=50})[0];
   out.push(wet?'Best chance of precipitation starts around '+fmt(wet.t,{hour:'numeric'})+' ('+pct(wet.rain)+')':'Precipitation chance peaks at '+pct(Math.max.apply(null,h.slice(0,24).map(function(x){return x.rain||0})))+' over the next 24 hours');
   if(d[1])out.push('Tomorrow: '+describe(d[1].code,1).toLowerCase()+', high '+deg(d[1].hi)+', low '+deg(d[1].lo));
+  snowLive().slice(0,2).forEach(function(x){out.push('New snow measured at '+x.name+': '+depth(x.mm,1))});
+  nearLive().filter(function(x){return x.road!==null}).slice(0,2).forEach(function(x){out.push(x.name+': '+roadText(x))});
   var sn=gridSum('snowfallAmount',n0(),n0()+86400);if(sn>1.2)out.push('Snow expected at home in the next 24 hours: '+depth(sn,1));
   liveTexts().slice(0,4).forEach(function(t){out.push(t.name+': '+t.text)});
   if(d.length>7){var a=d.slice(1),hot=a.reduce(function(p,x){return x.hi>p.hi?x:p}),cold=a.reduce(function(p,x){return x.lo<p.lo?x:p});
@@ -391,7 +429,7 @@ function tick(){
  if(n-started>24*60*MIN&&!wxFail&&n-wxAt<WEATHER_MS+MIN&&$('setup').hidden)location.reload()}
 
 function go(p,remember){
- place=p;epoch++;wx=null;wxAt=0;wxFail=false;alerts=[];alertState='none';texts=[];grid=null;station=null;nwsInfo=null;textPage=0;lastAlertCount=0;segIndex=1;
+ place=p;epoch++;wx=null;wxAt=0;wxFail=false;alerts=[];alertState='none';texts=[];grid=null;station=null;nearby=[];newSnow=[];nwsInfo=null;textPage=0;lastAlertCount=0;segIndex=1;
  if(remember)store.set('place',p);
  var u=params.get('units')||store.get('units');metric=u?u==='metric':!inUS(p);
  $('name').textContent=p.name;$('setup').hidden=true;

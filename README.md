@@ -41,6 +41,7 @@ turns it off on that screen.
 | Written forecast, US | National Weather Service | 10 min |
 | Backup forecast, US, 7 days | National Weather Service | when Open-Meteo fails |
 | Home box: snow, rain, ice, gusts, clouds, thunder, US | National Weather Service, 2.5 km grid | 10 min |
+| Measured near you: road sensors, airports, snowfall observers, US | State DOTs and NWS via Iowa Environmental Mesonet | 10 min |
 | Alerts, US only | National Weather Service | 1 min |
 
 Radar and map code: Leaflet (BSD-2-Clause). Typeface: Barlow (OFL). City list: GeoNames (CC BY 4.0).
