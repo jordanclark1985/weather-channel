@@ -376,7 +376,7 @@ function renderSegment(step){
 /* ---------- ticker ---------- */
 var tx=0,tw=0,tickerDirty=false,lastT=0;
 function n0(){return Math.floor(Date.now()/3600000)*3600}
-function tickerItems(){
+function weatherItems(){
  var out=[],l=liveAlerts();
  l.forEach(function(a){out.push(a.event+(until(a)?', '+until(a).charAt(0).toLowerCase()+until(a).slice(1):'')+(a.areaDesc?' for '+a.areaDesc.split(';').slice(0,4).join(','):''))});
  if(alertState==='failed')out.push('Weather alerts are not updating. Check another source for warnings');
@@ -388,20 +388,58 @@ function tickerItems(){
   var wet=h.slice(0,24).filter(function(x){return x.rain>=50})[0];
   out.push(wet?'Best chance of precipitation starts around '+fmt(wet.t,{hour:'numeric'})+' ('+pct(wet.rain)+')':'Precipitation chance peaks at '+pct(Math.max.apply(null,h.slice(0,24).map(function(x){return x.rain||0})))+' over the next 24 hours');
   if(d[1])out.push('Tomorrow: '+describe(d[1].code,1).toLowerCase()+', high '+deg(d[1].hi)+', low '+deg(d[1].lo));
-  snowLive().slice(0,2).forEach(function(x){out.push('New snow measured at '+x.name+': '+depth(x.mm,1))});
-  nearLive().filter(function(x){return x.road!==null}).slice(0,2).forEach(function(x){out.push(x.name+': '+roadText(x))});
+  if(ticks('roads')){snowLive().slice(0,2).forEach(function(x){out.push('New snow measured at '+x.name+': '+depth(x.mm,1))});
+  nearLive().filter(function(x){return x.road!==null}).slice(0,2).forEach(function(x){out.push(x.name+': '+roadText(x))})}
   var sn=gridSum('snowfallAmount',n0(),n0()+86400);if(sn>1.2)out.push('Snow expected at home in the next 24 hours: '+depth(sn,1));
-  liveTexts().slice(0,4).forEach(function(t){out.push(t.name+': '+t.text)});
+  if(ticks('words'))liveTexts().slice(0,4).forEach(function(t){out.push(t.name+': '+t.text)});
   if(d.length>7){var a=d.slice(1),hot=a.reduce(function(p,x){return x.hi>p.hi?x:p}),cold=a.reduce(function(p,x){return x.lo<p.lo?x:p});
    out.push('Looking ahead: warmest '+longDay(hot.t)+' at '+deg(hot.hi)+', coldest '+longDay(cold.t)+' at '+deg(cold.lo))}
   var n=Date.now()/1000,s=[];d.slice(0,2).forEach(function(x){s.push(['Sunrise',x.rise],['Sunset',x.set])});s=s.filter(function(x){return x[1]>n})[0];
   if(s)out.push(s[0]+' at '+hm(s[1]))}
- shownCities.forEach(function(c){if(c.t!=null&&c.name!==place.name)out.push(c.name+' '+deg(c.t)+', '+describe(c.code,c.day).toLowerCase())});
+ if(ticks('cities'))shownCities.forEach(function(c){if(c.t!=null&&c.name!==place.name)out.push(c.name+' '+deg(c.t)+', '+describe(c.code,c.day).toLowerCase())});
  if(!out.length)out.push(wxFail?'Waiting for the weather service to answer':'Getting the latest weather');
  return out}
+/* ---------- what the ticker carries besides the weather ---------- */
+var KINDS=[['words','Written forecast'],['roads','Roads and measured snow'],['cities','Nearby cities'],['beer','Beer news'],['whiskey','Whiskey news'],['prices','Whiskey prices'],['jokes','Jokes'],['facts','Beer and whiskey facts'],['day','On this day'],['moon','Moon and countdowns']];
+var offKinds=store.get('tickerOff')||[],ownLines=store.get('ownLines')||[],news=store.get('news')||{},turn={},NEWS_MS=30*MIN,newsAt=0;
+var jokes=Fun.shuffle(Fun.jokes,Math.floor(Date.now()/864e5)),facts=Fun.shuffle(Fun.facts,Math.floor(Date.now()/864e5)+7),bottles=Fun.shuffle(PRICES.list,Math.floor(Date.now()/864e5)+3);
+function ticks(k){return offKinds.indexOf(k)<0}
+/* The next few from a list, carrying on where the last pass of the ticker stopped. */
+function some(k,l,n){var o=[],s=turn[k]||0;for(var i=0;i<Math.min(n,l.length);i++)o.push(l[(s+i)%l.length]);turn[k]=l.length?(s+n)%l.length:0;return o}
+function plain(t){return(new DOMParser().parseFromString(String(t),'text/html').body.textContent||'').replace(/\s+/g,' ').trim()}
+function loadNews(){
+ newsAt=Date.now();
+ ['beer','whiskey'].forEach(function(k){if(!ticks(k))return;Fun.news[k].forEach(function(s){
+  getJSON('https://'+s[1]+'/wp-json/wp/v2/posts?per_page=5&_fields=title,date_gmt').then(function(l){
+   news[s[1]]=l.map(function(p){return{text:plain(p.title.rendered),at:Date.parse(p.date_gmt+'Z')}}).filter(function(p){return p.text&&p.text.length<170&&p.at});
+   store.set('news',news)}).catch(function(){})})});
+ if(ticks('day')){var d=new Date(),k=('0'+(d.getMonth()+1)).slice(-2)+'/'+('0'+d.getDate()).slice(-2);
+  if(!news.day||news.day.k!==k)getJSON('https://en.wikipedia.org/api/rest_v1/feed/onthisday/selected/'+k).then(function(j){news.day={k:k,list:j.selected.map(function(x){return x.year+': '+plain(x.text)}).filter(function(t){return t.length<190})};store.set('news',news)}).catch(function(){})}}
+function headlines(k){
+ var l=[];Fun.news[k].forEach(function(s){(news[s[1]]||[]).forEach(function(p){if(Date.now()-p.at<21*864e5)l.push({text:p.text+' ('+s[0]+')',at:p.at})})});
+ return l.sort(function(a,b){return b.at-a.at}).slice(0,12).map(function(x){return x.text})}
+function money(v){return'$'+(v>=100&&v%1===0?v:v.toFixed(2))}
+function today(){var d=new Date();return('0'+(d.getMonth()+1)).slice(-2)+'/'+('0'+d.getDate()).slice(-2)}
+function extraItems(){
+ var g=[],add=function(k,label,l,n){if(ticks(k)&&l.length)g.push(some(k,l,n).map(function(t){return{label:label,text:t}}))};
+ if(ownLines.length)g.push(ownLines.map(function(t){return{label:'',text:t}}));
+ add('beer','Beer news',headlines('beer'),3);add('whiskey','Whiskey news',headlines('whiskey'),3);
+ if(ticks('prices'))g.push([{label:'Whiskey prices',text:some('prices',bottles,5).map(function(b){return b[0]+' '+money(b[1])}).join(', ')+' (750 ml, what Iowa stores pay, '+new Date(PRICES.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',year:'numeric'})+')'}]);
+ add('jokes','Joke',jokes,2);add('facts','Did you know',facts,2);
+ if(news.day&&news.day.k===today())add('day','On this day',news.day.list,2);
+ if(ticks('moon'))g.push([{label:'Moon',text:Fun.moon(Date.now())}],some('count',Fun.countdowns(new Date()),1).map(function(t){return{label:'',text:t}}));
+ /* one from each kind in turn, so no subject runs on */
+ var out=[];while(g.length){g=g.filter(function(l){if(l.length)out.push(l.shift());return l.length})}
+ return out}
+function tickerItems(){
+ var w=weatherItems().map(function(t){return{label:'',text:t}});
+ if(liveAlerts().some(urgent))return w; /* warnings: weather only */
+ var x=extraItems(),out=[],lead=liveAlerts().length+(wx?3:0),step=Math.max(1,x.length/Math.max(1,w.length-lead)),due=0;
+ w.forEach(function(t,i){out.push(t);if(i>=lead-1){due+=step;while(due>=1&&x.length){out.push(x.shift());due--}}});
+ return out.concat(x)}
 function longDay(t){return fmt(t+43200,{weekday:'long',month:'short',day:'numeric'})}
 function buildTicker(){
- tickerDirty=false;var r=$('run');r.innerHTML='';tickerItems().forEach(function(t){r.appendChild(el('span','',t))});
+ tickerDirty=false;var r=$('run');r.innerHTML='';tickerItems().forEach(function(t){var n=el('span','',t.label?'':t.text);if(t.label){n.appendChild(el('b','',t.label));n.appendChild(document.createTextNode(t.text))}r.appendChild(n)});
  var l=liveAlerts(),u=l.some(urgent);$('ticker').className='ticker'+(u?' severe':'');$('tag').textContent=u?'Warning':l.length?'Alert':'Now';
  tw=r.offsetWidth;tx=r.parentNode.offsetWidth}
 function refreshTicker(now){if(now||tw<$('run').parentNode.offsetWidth)buildTicker();else tickerDirty=true}
@@ -417,16 +455,17 @@ function tick(){
  var n=Date.now();$('clock').textContent=hm(n/1000);$('date').textContent=fmt(n/1000,{weekday:'long',month:'short',day:'numeric'});
  if(!place)return;
  var c=liveAlerts().length;if(c!==lastAlertCount){lastAlertCount=c;refreshTicker(!liveAlerts().some(urgent)&&$('ticker').classList.contains('severe'))}
- if(n-segAt>(segments[segIndex].stay||SEGMENT_MS)&&$('setup').hidden)renderSegment(1);
+ if(n-segAt>(segments[segIndex].stay||SEGMENT_MS)&&!dialog())renderSegment(1);
  if(n-weatherTry>WEATHER_MS)loadWeather();
  if(n-cityTry>CITY_MS)loadCityTemps();
  if(n-textTry>TEXT_MS)loadText();
+ if(n-newsAt>NEWS_MS)loadNews();
  if(n-homeAt>MIN){homeAt=n;drawHome()}
  if(n-alertTry>ALERT_MS)loadAlerts();
  if(futureAt&&n-futureAt>FUTURE_MS)loadFuture();
  if(n-radarAt>RADAR_MS)loadRadar();
  /* A daily fresh start keeps TV browsers from slowing down, but only while online. */
- if(n-started>24*60*MIN&&!wxFail&&n-wxAt<WEATHER_MS+MIN&&$('setup').hidden)location.reload()}
+ if(n-started>24*60*MIN&&!wxFail&&n-wxAt<WEATHER_MS+MIN&&!dialog())location.reload()}
 
 function go(p,remember){
  place=p;epoch++;wx=null;wxAt=0;wxFail=false;alerts=[];alertState='none';texts=[];grid=null;station=null;nearby=[];newSnow=[];nwsInfo=null;textPage=0;lastAlertCount=0;segIndex=1;
@@ -436,6 +475,15 @@ function go(p,remember){
  clearRadar();aim();renderSegment();drawStrip();drawHome();buildTicker();loadWeather();loadCityTemps();loadText();loadAlerts();loadRadar();tick()}
 
 /* ---------- setup ---------- */
+/* ---------- ticker options ---------- */
+function openTicker(){drawTicker();$('tickbox').hidden=false;$('kinds').firstChild.focus()}
+function drawTicker(){
+ var k=$('kinds');k.innerHTML='';
+ KINDS.forEach(function(x){var on=ticks(x[0]),b=el('button',on?'on':'');b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-checked',on);b.appendChild(el('span','',x[1]));b.appendChild(el('i','',on?'On':'Off'));
+  b.onclick=function(){on=!on;offKinds=offKinds.filter(function(o){return o!==x[0]});if(!on)offKinds.push(x[0]);store.set('tickerOff',offKinds);b.className=on?'on':'';b.setAttribute('aria-checked',on);b.lastChild.textContent=on?'On':'Off';if(on)loadNews();buildTicker()};k.appendChild(b)});
+ var o=$('own');o.innerHTML='';
+ ownLines.forEach(function(t,i){var r=el('div'),b=el('button','','Remove');r.appendChild(el('span','',t));b.type='button';b.setAttribute('aria-label','Remove: '+t);b.onclick=function(){ownLines.splice(i,1);store.set('ownLines',ownLines);buildTicker();drawTicker();$('line').focus()};r.appendChild(b);o.appendChild(r)})}
+function dialog(){return!$('setup').hidden?$('setup'):!$('tickbox').hidden?$('tickbox'):null}
 function openSetup(){$('unit').textContent=metric?'Switch to °F':'Switch to °C';$('close').hidden=!place;$('unit').hidden=!place;$('setup').hidden=false;$('q').focus()}
 function search(q){return getJSON('https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name='+encodeURIComponent(q.split(',')[0].trim())).then(function(j){
  var hint=(q.split(',')[1]||'').trim().toLowerCase(),r=j.results||[];
@@ -461,6 +509,8 @@ if(!navigator.geolocation||!window.isSecureContext)$('geo').hidden=true;
 $('unit').onclick=function(){store.set('units',metric?'imperial':'metric');params.delete('units');go(place,false)};
 $('close').onclick=function(){$('setup').hidden=true};
 $('open').onclick=openSetup;
+$('tbtn').onclick=openTicker;$('tclose').onclick=function(){$('tickbox').hidden=true};
+$('lineform').addEventListener('submit',function(e){e.preventDefault();var t=$('line').value.trim();if(!t)return;ownLines.push(t.slice(0,160));ownLines=ownLines.slice(-10);store.set('ownLines',ownLines);$('line').value='';buildTicker();drawTicker()});
 $('full').onclick=function(){var d=document,e=d.documentElement;if(d.fullscreenElement)d.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen();else if(e.webkitRequestFullscreen)e.webkitRequestFullscreen()};
 /* ---------- music: the songs in this repository's music folder, nothing on screen ---------- */
 var SONGS='https://api.github.com/repos/jordanclark1985/weather-channel/contents/music',audio=$('audio'),songs=store.get('songs')||[],song=null,musicOn=store.get('music')!=='off',soundBlocked=false,misses=0,hintT,missT;
@@ -498,13 +548,13 @@ $('zin').onclick=function(){setZoom(zoom+1)};$('zout').onclick=function(){setZoo
 
 document.addEventListener('keydown',function(e){
  wake();var k=e.key;
- if(!$('setup').hidden){
-  if(k==='Escape'&&place)$('setup').hidden=true;
-  if(k==='ArrowDown'||k==='ArrowUp'){var f=[].filter.call($('setup').querySelectorAll('input,button'),function(n){return n.offsetParent}),i=f.indexOf(document.activeElement);f[(i+(k==='ArrowDown'?1:-1)+f.length)%f.length].focus();e.preventDefault()}
+ var box=dialog();if(box){
+  if(k==='Escape'&&(place||box!==$('setup')))box.hidden=true;
+  if(k==='ArrowDown'||k==='ArrowUp'){var f=[].filter.call(box.querySelectorAll('input,button'),function(n){return n.offsetParent}),i=f.indexOf(document.activeElement);f[(i+(k==='ArrowDown'?1:-1)+f.length)%f.length].focus();e.preventDefault()}
   return}
  if(k==='ArrowRight')renderSegment(1);else if(k==='ArrowLeft')renderSegment(-1);
  else if(k==='ArrowUp')setZoom(zoom+1);else if(k==='ArrowDown')setZoom(zoom-1);
- else if(k==='f'||k==='F')$('full').onclick();
+ else if(k==='f'||k==='F')$('full').onclick();else if(k==='t'||k==='T')openTicker();
  else if(k==='l'||k==='L'||(k==='Enter'&&document.activeElement===document.body&&!soundBlocked)){openSetup();e.preventDefault()}});
 var idle;function wake(){document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(function(){document.body.classList.add('idle')},4000)}
 ['mousemove','touchstart','click'].forEach(function(n){document.addEventListener(n,wake)});
@@ -516,11 +566,11 @@ document.addEventListener('visibilitychange',stayAwake);document.addEventListene
 /* ---------- pick up new versions of this page ---------- */
 var VERSION='/*VERSION*/';
 function checkVersion(){
- if(location.protocol.indexOf('http')!==0||!$('setup').hidden)return;
+ if(location.protocol.indexOf('http')!==0||dialog())return;
  getJSON('version.json?t='+Date.now()).then(function(j){
   if(!j.v||j.v===VERSION)return;
   /* Refresh the browser's stored copy first, and only reload once it really holds the new version. */
-  return fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){if(t.indexOf("VERSION='"+j.v+"'")>0&&$('setup').hidden)location.reload()})}).catch(function(){})}
+  return fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){if(t.indexOf("VERSION='"+j.v+"'")>0&&!dialog())location.reload()})}).catch(function(){})}
 setInterval(checkVersion,2*MIN);
 
 /* ---------- start ---------- */

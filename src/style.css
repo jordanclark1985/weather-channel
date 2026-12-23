@@ -93,6 +93,7 @@ svg.wx{display:block;overflow:visible}
 .ticker .run{flex:1;overflow:hidden;position:relative}
 .ticker .run div{position:absolute;left:0;top:0;height:6rem;display:flex;align-items:center;white-space:nowrap;font-size:2.7rem;font-weight:600;will-change:transform}
 .ticker .run span{margin-right:5rem}
+.ticker .run span b{color:#8a4b00;font-weight:700;margin-right:1rem}
 .ticker.severe{background:var(--red);color:#fff}.ticker.severe .tag{background:#fff;color:var(--red)}
 
 .tools{position:absolute;z-index:7;right:31.5rem;top:2.4rem;display:flex;transition:opacity .3s}
@@ -109,6 +110,12 @@ body.idle .tools{opacity:0}body.idle .tools:focus-within{opacity:1}
 .card button{font-size:1.8rem;font-weight:600;padding:1rem 1.6rem}
 .card form button{margin-left:1rem;background:var(--amber);color:var(--ink)}
 .results button{display:block;width:100%;text-align:left;margin-top:.6rem}
+.wide{width:74rem;padding:2.4rem 3rem}
+.kinds{display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:1rem}
+.kinds button{width:49%;display:flex;justify-content:space-between;align-items:center;margin-top:.7rem;padding:.8rem 1.3rem;color:var(--dim)}
+.kinds span{text-align:left}.own{max-height:13rem;overflow-y:auto}
+.kinds button.on{color:var(--bone)}.kinds i{font-style:normal;min-width:5rem;text-align:center;border-radius:.3rem;background:var(--line);color:var(--bone);padding:.1rem .8rem}.kinds .on i{background:var(--amber);color:var(--ink)}
+.own div{display:flex;align-items:center;justify-content:space-between;margin-top:.5rem}.own span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1.7rem}.own button{margin-left:1rem;padding:.5rem 1.2rem}
 .msg{min-height:2.2rem;margin:.4rem 0}
 .foot{display:flex;flex-wrap:wrap;margin-top:1rem}.foot button{margin:.6rem .8rem 0 0}
 

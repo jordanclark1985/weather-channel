@@ -10,7 +10,7 @@
 <section class="panel"><div class="seg" id="seg"></div><div class="pips" id="pips"></div></section>
 <div class="tools">
  <button id="zout" aria-label="Zoom radar out">−</button><button id="zin" aria-label="Zoom radar in">+</button>
- <button id="mbtn" hidden>Music off</button><button id="full">Full screen</button><button id="open">Location</button></div>
+ <button id="mbtn" hidden>Music off</button><button id="full">Full screen</button><button id="tbtn">Ticker</button><button id="open">Location</button></div>
 <audio id="audio" autoplay preload="auto"></audio>
 <p class="hint" id="hint" role="status" hidden>Press any button for music</p>
 <section class="radar"><div class="top"><span id="rlabel">Loading radar</span><span id="rtime"></span></div>
@@ -23,6 +23,12 @@
  <form id="form"><input id="q" autocomplete="off" aria-label="City or ZIP code" placeholder="City or ZIP code"><button>Search</button></form>
  <p class="msg" id="msg" role="status"></p><div class="results" id="results"></div>
  <div class="foot"><button id="geo" type="button">Use my location</button><button id="unit" type="button"></button><button id="close" type="button">Close</button></div>
+</div></div>
+<div class="setup" id="tickbox" hidden><div class="card wide" role="dialog" aria-labelledby="tt">
+ <h2 id="tt">What’s on the ticker?</h2><p>Conditions and weather alerts always show. This screen remembers your choices.</p>
+ <div class="kinds" id="kinds"></div>
+ <form id="lineform"><input id="line" maxlength="160" autocomplete="off" aria-label="Your own message" placeholder="Add your own message"><button>Add</button></form>
+ <div class="own" id="own"></div><div class="foot"><button id="tclose" type="button">Done</button></div>
 </div></div>
 <!--SCRIPTS-->
 </body></html>

@@ -35,12 +35,12 @@ const MAP = {
 };
 
 const script = s => '<script>' + s.replace(/<\/script/gi, '<\\/script') + '</script>\n';
-const version = createHash('sha256').update(['index.html', 'style.css', 'radar.js', 'app.js'].map(src).join()).digest('hex').slice(0, 12);
+const version = createHash('sha256').update(['index.html', 'style.css', 'radar.js', 'fun.js', 'prices.json', 'app.js'].map(src).join()).digest('hex').slice(0, 12);
 const app = src('app.js').replace('/*VERSION*/', version);
 const out = src('index.html')
   .replace('<!--STYLES-->', () => `<style>${fonts}\n${fs.readFileSync(dep('leaflet/dist/leaflet.css'), 'utf8')}\n${src('style.css')}</style>`)
   .replace('<!--SCRIPTS-->', () => script(fs.readFileSync(dep('leaflet/dist/leaflet.js'), 'utf8').replace(/\/\/# sourceMappingURL.*/, '')) +
-    script(`var MAP=${JSON.stringify(MAP)},CITIES=${JSON.stringify(cities)};`) + script(src('radar.js')) + script(app));
+    script(`var MAP=${JSON.stringify(MAP)},CITIES=${JSON.stringify(cities)};`) + script(src('radar.js')) + script(src('fun.js')) + script(`var PRICES=${src('prices.json')};`) + script(app));
 fs.writeFileSync(path.join(here, 'index.html'), out);
 fs.writeFileSync(path.join(here, 'version.json'), JSON.stringify({ v: version }) + '\n'); // open screens watch this and reload
 console.log(`index.html ${(out.length / 1024).toFixed(0)} KB, ${cities.length} cities`);

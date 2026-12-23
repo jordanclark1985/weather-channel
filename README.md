@@ -20,7 +20,16 @@ Options: `&zoom=7` (5 wide to 10 close), `&units=metric`.
 | Left / Right | Change panel |
 | Up / Down | Zoom radar |
 | Enter or L | Change location |
+| T | Ticker options |
 | F | Full screen |
+
+## Ticker
+
+The **Ticker** button chooses what scrolls along the bottom and adds your own messages, which stay on that screen.
+Headlines come straight from beer and whiskey sites every 30 minutes (`news` in `src/fun.js`); jokes and facts are in
+the same file. Severe weather warnings push everything but the weather off the ticker. Whiskey prices are what Iowa
+stores pay the state per 750 ml bottle, so shelf prices are higher. They are a snapshot: run `python3 tools/prices.py`
+and rebuild to refresh them.
 
 ## Music
 
@@ -42,6 +51,9 @@ turns it off on that screen.
 | Backup forecast, US, 7 days | National Weather Service | when Open-Meteo fails |
 | Home box: snow, rain, ice, gusts, clouds, thunder, US | National Weather Service, 2.5 km grid | 10 min |
 | Measured near you: road sensors, airports, snowfall observers, US | State DOTs and NWS via Iowa Environmental Mesonet | 10 min |
+| Beer and whiskey headlines | The Full Pint, PorchDrinking, Brewers Association, CraftBeer.com, The Whiskey Wash, Fred Minnick | 30 min |
+| On this day | Wikipedia (CC BY-SA) | daily |
+| Whiskey prices | Iowa Data Hub, Iowa Liquor Products | with each build |
 | Alerts, US only | National Weather Service | 1 min |
 
 Radar and map code: Leaflet (BSD-2-Clause). Typeface: Barlow (OFL). City list: GeoNames (CC BY 4.0).
