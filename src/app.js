@@ -80,23 +80,72 @@ function aim(){
  var s=map.getSize(),a=openArea(),pt=map.project([place.lat,place.lon],zoom);
  map.setView(map.unproject(pt.add([s.x/2-a.x,s.y/2-a.y]),zoom),zoom,{animate:false});
  if(zoom>=7&&place.lon<-60&&place.lat>17)counties.addTo(map);else map.removeLayer(counties);
- player.resize(a.bottom);pickCities();drawCities()}
+ player.resize(a.bottom);pickCities();drawCities();if(countyStates().some(function(s){return tempStates.indexOf(s)<0}))loadCountyTemps()}
 function pickCities(){
  var a=openArea(),s=map.getSize(),rem=parseFloat(getComputedStyle(document.documentElement).fontSize);
  var r=document.querySelector('.radar').getBoundingClientRect(),home=map.latLngToContainerPoint([place.lat,place.lon]);
+ var key=$('key'),off=key.hidden;key.hidden=!countyOn||!map.hasLayer(counties);var k=key.getBoundingClientRect();key.hidden=off;
  var used=[{x:home.x,y:home.y}];shownCities=[];
  for(var i=0;i<CITIES.length&&shownCities.length<14;i++){
   var c=CITIES[i],p=map.latLngToContainerPoint([c[1],c[2]]),m=6*rem;
   if(p.x<a.left+m||p.x>a.right-m||p.y<a.top+4*rem||p.y>a.bottom-3*rem)continue;
   if(p.x>r.left-m&&p.x<r.right+m&&p.y>r.top-3*rem&&p.y<r.bottom+3*rem)continue;
+  if(k.width&&p.x>k.left-m&&p.x<k.right+m&&p.y>k.top-1.5*rem&&p.y<k.bottom+1.5*rem)continue;
   if(used.some(function(u){return Math.abs(u.x-p.x)<13*rem&&Math.abs(u.y-p.y)<8*rem}))continue;
   used.push(p);shownCities.push({name:c[0],lat:c[1],lon:c[2],t:null})}}
 function drawCities(){
- cityLayer.clearLayers();
+ cityLayer.clearLayers();drawCounties();
  L.marker([place.lat,place.lon],{pane:'names',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="home"><i></i></div>'})}).addTo(cityLayer);
  shownCities.forEach(function(c){
-  var d=el('div','city');if(c.t!=null)d.appendChild(el('b','',deg(c.t)));d.appendChild(el('span','',c.name));
+  var d=el('div','city');if(c.t!=null&&!countyShown)d.appendChild(el('b','',deg(c.t)));d.appendChild(el('span','',c.name));
   L.marker([c.lat,c.lon],{pane:'names',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:d})}).addTo(cityLayer)})}
+
+/* ---------- county temperatures ---------- */
+/* Every airport and highway weather station in the states on screen: its newest reading, and the change since three hours before it. */
+var countyOn=store.get('counties')!==false,countyShown=0,temps=[],tempStates=[],tempAt=0,TEMP_MS=5*MIN,TEMP_KM=110;
+function kmBetween(a,b,c,d){var x=(d-b)*Math.cos((a+c)*Math.PI/360);return 111.2*Math.sqrt((c-a)*(c-a)+x*x)}
+function countiesInView(){
+ if(!countyOn||!place||!map.hasLayer(counties))return[];
+ var a=openArea(),nw=map.containerPointToLatLng([a.left,a.top]),se=map.containerPointToLatLng([a.right,a.bottom]);
+ return COUNTIES.filter(function(c){return c[1]<nw.lat&&c[1]>se.lat&&c[2]>nw.lng&&c[2]<se.lng})}
+function countyStates(){var o=[];countiesInView().forEach(function(c){if(o.indexOf(c[0])<0)o.push(c[0])});return o.slice(0,12)}
+function loadCountyTemps(){
+ tempAt=Date.now();var e=epoch,st=countyStates();if(!st.length)return;tempStates=st;
+ var c=window.AbortController?new AbortController():null,t=setTimeout(function(){if(c)c.abort()},30000);
+ fetch(IEM+'/cgi-bin/request/asos.py?data=tmpf&hours=5&tz=UTC&format=onlycomma&latlon=yes&missing=empty&trace=empty'+st.map(function(s){return'&network='+s+'_ASOS'}).join(''),c?{signal:c.signal}:{})
+ .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(function(x){clearTimeout(t);if(e!==epoch||st!==tempStates)return;var l=readTemps(x);if(l.length){temps=l;drawCities()}})
+ .catch(function(){clearTimeout(t);if(e===epoch&&st===tempStates&&!temps.length)tempAt=Date.now()-TEMP_MS+15000+Math.random()*10000})}
+function readTemps(x){
+ var by={},rows=x.trim().split('\n'),h=rows.shift().split(','),V=h.indexOf('valid'),T=h.indexOf('tmpf'),A=h.indexOf('lat'),O=h.indexOf('lon');
+ rows.forEach(function(r){r=r.split(',');var v=parseFloat(r[T]),at=Date.parse(String(r[V]).replace(' ','T')+':00Z')/1000;if(isFinite(v)&&at&&v>-80&&v<135)(by[r[0]]=by[r[0]]||{lat:+r[A],lon:+r[O],obs:[]}).obs.push([at,v])});
+ var l=Object.keys(by).map(function(k){
+  var s=by[k],o=s.obs.sort(function(a,b){return a[0]-b[0]}),n=o[o.length-1],old=null;
+  o.forEach(function(p){var d=Math.abs(n[0]-10800-p[0]);if(d<=2100&&(!old||d<old.d))old={d:d,v:p[1]}});
+  return{lat:s.lat,lon:s.lon,at:n[0],t:n[1],d:old?n[1]-old.v:null}});
+ /* A broken sensor stands out from all its neighbors. */
+ return l.filter(function(s){var n=l.filter(function(q){return q!==s&&kmBetween(s.lat,s.lon,q.lat,q.lon)<90}).map(function(q){return q.t}).sort(function(a,b){return a-b});return n.length<4||Math.abs(s.t-n[n.length>>1])<25})}
+/* Between stations, the nearest four count, closer ones more. */
+function blend(near,k){var w=0,v=0,n=0;for(var i=0;i<near.length&&n<4;i++){if(near[i].s[k]==null)continue;var g=1/(near[i].km*near[i].km+25);w+=g;v+=g*near[i].s[k];n++}return n?v/w:null}
+function drawCounties(){
+ var now=Date.now()/1000,live=temps.filter(function(s){return now-s.at<5400}),list=live.length?countiesInView():[],rem=parseFloat(getComputedStyle(document.documentElement).fontSize),a=openArea();
+ var pt=function(la,lo){return map.latLngToContainerPoint([la,lo])},box=function(p,w,h){return{l:p.x-w/2,r:p.x+w/2,t:p.y-h/2,b:p.y+h/2}};
+ var hit=function(a,b){return a.l<b.r&&b.l<a.r&&a.t<b.b&&b.t<a.b},r=document.querySelector('.radar').getBoundingClientRect();
+ var taken=shownCities.map(function(c){return box(pt(c.lat,c.lon),(c.name.length*.68+.6)*rem,1.7*rem)});
+ taken.push(box(pt(place.lat,place.lon),2*rem,2*rem),{l:r.left,r:r.right,t:r.top,b:r.bottom});
+ var cr=$('credit').getBoundingClientRect();if(cr.height)taken.push({l:cr.left,r:cr.right,t:cr.top,b:cr.bottom});
+ countyShown=0;var small=zoom<8;$('key').hidden=!list.length;var k=$('key').getBoundingClientRect();if(k.width)taken.push({l:k.left,r:k.right,t:k.top,b:k.bottom});
+ list.forEach(function(c){
+  var near=live.map(function(s){return{s:s,km:kmBetween(c[1],c[2],s.lat,s.lon)}}).filter(function(x){return x.km<TEMP_KM}).sort(function(a,b){return a.km-b.km}).slice(0,8),t=blend(near,'t');if(t==null)return;
+  /* Middle of the county first, then up or down inside it, then the narrow stacked form. */
+  var p=pt(c[1],c[2]),half=Math.abs(pt(c[1]+c[3],c[2]).y-p.y),b=null,narrow=small;
+  var fit=function(w,h,xs){var room=Math.max(0,half-h/2);return xs.some(function(dx){return[0,.35,-.35,.7,-.7,1,-1].some(function(o){
+   var q=box({x:p.x+dx*rem,y:p.y+o*room},w,h);if(q.l<a.left||q.r>a.right||q.t<a.top||q.b>a.bottom-1.8*rem||taken.some(function(x){return hit(q,x)}))return false;b=q;return true})})};
+  if(small||!fit(5.2*rem,2*rem,[0,1,-1])){narrow=true;fit(2.8*rem,2.9*rem,[0,1.2,-1.2,2.2,-2.2])}
+  if(!b)return;taken.push(b);countyShown++;
+  var d=blend(near,'d'),n=d==null?null:Math.round(metric?d*5/9:d),m=el('div','county'+(narrow?' small':''));m.appendChild(el('b','',F(t)));
+  if(n!=null)m.appendChild(el('span',n>0?'up':n<0?'down':'same',n?String(Math.abs(n)):'0'));
+  L.marker(map.containerPointToLatLng([(b.l+b.r)/2,(b.t+b.b)/2]),{pane:'names',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:m})}).addTo(cityLayer)});
+ $('key').hidden=!countyShown;$('key').title=countyShown+' of '+list.length+' counties';$('cbtn').textContent=countyOn?'Hide temps':'Show temps'}
 
 /* ---------- radar loop ---------- */
 var radarAt=0,futureAt=0,player=new RadarPlayer(map,'radar',showRadar);
@@ -458,6 +507,7 @@ function tick(){
  if(n-segAt>(segments[segIndex].stay||SEGMENT_MS)&&!dialog())renderSegment(1);
  if(n-weatherTry>WEATHER_MS)loadWeather();
  if(n-cityTry>CITY_MS)loadCityTemps();
+ if(countyOn&&n-tempAt>TEMP_MS)loadCountyTemps();
  if(n-textTry>TEXT_MS)loadText();
  if(n-newsAt>NEWS_MS)loadNews();
  if(n-homeAt>MIN){homeAt=n;drawHome()}
@@ -468,7 +518,7 @@ function tick(){
  if(n-started>24*60*MIN&&!wxFail&&n-wxAt<WEATHER_MS+MIN&&!dialog())location.reload()}
 
 function go(p,remember){
- place=p;epoch++;wx=null;wxAt=0;wxFail=false;alerts=[];alertState='none';texts=[];grid=null;station=null;nearby=[];newSnow=[];nwsInfo=null;textPage=0;lastAlertCount=0;segIndex=1;
+ place=p;epoch++;temps=[];tempStates=[];wx=null;wxAt=0;wxFail=false;alerts=[];alertState='none';texts=[];grid=null;station=null;nearby=[];newSnow=[];nwsInfo=null;textPage=0;lastAlertCount=0;segIndex=1;
  if(remember)store.set('place',p);
  var u=params.get('units')||store.get('units');metric=u?u==='metric':!inUS(p);
  $('name').textContent=p.name;$('setup').hidden=true;
@@ -509,7 +559,7 @@ if(!navigator.geolocation||!window.isSecureContext)$('geo').hidden=true;
 $('unit').onclick=function(){store.set('units',metric?'imperial':'metric');params.delete('units');go(place,false)};
 $('close').onclick=function(){$('setup').hidden=true};
 $('open').onclick=openSetup;
-$('tbtn').onclick=openTicker;$('tclose').onclick=function(){$('tickbox').hidden=true};
+$('tbtn').onclick=openTicker;$('cbtn').onclick=function(){countyOn=!countyOn;store.set('counties',countyOn);if(countyOn)loadCountyTemps();drawCities()};$('tclose').onclick=function(){$('tickbox').hidden=true};
 $('lineform').addEventListener('submit',function(e){e.preventDefault();var t=$('line').value.trim();if(!t)return;ownLines.push(t.slice(0,160));ownLines=ownLines.slice(-10);store.set('ownLines',ownLines);$('line').value='';buildTicker();drawTicker()});
 $('full').onclick=function(){var d=document,e=d.documentElement;if(d.fullscreenElement)d.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen();else if(e.webkitRequestFullscreen)e.webkitRequestFullscreen()};
 /* ---------- music: the songs in this repository's music folder, nothing on screen ---------- */
@@ -554,7 +604,7 @@ document.addEventListener('keydown',function(e){
   return}
  if(k==='ArrowRight')renderSegment(1);else if(k==='ArrowLeft')renderSegment(-1);
  else if(k==='ArrowUp')setZoom(zoom+1);else if(k==='ArrowDown')setZoom(zoom-1);
- else if(k==='f'||k==='F')$('full').onclick();else if(k==='t'||k==='T')openTicker();
+ else if(k==='f'||k==='F')$('full').onclick();else if(k==='t'||k==='T')openTicker();else if(k==='c'||k==='C')$('cbtn').onclick();
  else if(k==='l'||k==='L'||(k==='Enter'&&document.activeElement===document.body&&!soundBlocked)){openSetup();e.preventDefault()}});
 var idle;function wake(){document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(function(){document.body.classList.add('idle')},4000)}
 ['mousemove','touchstart','click'].forEach(function(n){document.addEventListener(n,wake)});

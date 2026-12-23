@@ -18,7 +18,7 @@ const cities = require('all-the-cities')
   .sort((a, b) => b.population - a.population)
   .map(c => [c.name.replace(/ City$/, m => /^(New York|Quebec) /.test(c.name) ? '' : m), +c.loc.coordinates[1].toFixed(2), +c.loc.coordinates[0].toFixed(2)]);
 
-const { mesh, merge } = require('topojson-client');
+const { mesh, merge, feature } = require('topojson-client');
 const { presimplify, simplify } = require('topojson-simplify');
 const topo = (f, w) => simplify(presimplify(JSON.parse(fs.readFileSync(dep(f)))), w);
 const round = (c, d) => typeof c[0] === 'number' ? c.slice(0, 2).map(n => +n.toFixed(d)) : c.map(x => round(x, d));
@@ -34,13 +34,22 @@ const MAP = {
   borders: geo(mesh(world, world.objects.countries, (a, b) => a !== b && a.id !== '840' && b.id !== '840'), 2),
 };
 
+/* One label point per county: state, latitude, longitude, and half its height in degrees. */
+const FIPS = {'01':'AL','02':'AK','04':'AZ','05':'AR','06':'CA','08':'CO','09':'CT','10':'DE','11':'DC','12':'FL','13':'GA','15':'HI','16':'ID','17':'IL','18':'IN','19':'IA','20':'KS','21':'KY','22':'LA','23':'ME','24':'MD','25':'MA','26':'MI','27':'MN','28':'MS','29':'MO','30':'MT','31':'NE','32':'NV','33':'NH','34':'NJ','35':'NM','36':'NY','37':'NC','38':'ND','39':'OH','40':'OK','41':'OR','42':'PA','44':'RI','45':'SC','46':'SD','47':'TN','48':'TX','49':'UT','50':'VT','51':'VA','53':'WA','54':'WV','55':'WI','56':'WY'};
+const middle = ring => { let a = 0, x = 0, y = 0;
+  for (let i = 0; i < ring.length - 1; i++) { const [p, q] = ring[i], [r, s] = ring[i + 1], c = p * s - r * q; a += c; x += (p + r) * c; y += (q + s) * c; }
+  return { size: Math.abs(a / 2), lon: x / (3 * a), lat: y / (3 * a), half: (Math.max(...ring.map(p => p[1])) - Math.min(...ring.map(p => p[1]))) / 2 }; };
+const COUNTIES = feature(us, us.objects.counties).features.filter(f => f.geometry && FIPS[f.id.slice(0, 2)]).map(f => {
+  const m = (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).map(p => middle(p[0])).sort((a, b) => b.size - a.size)[0];
+  return [FIPS[f.id.slice(0, 2)], +m.lat.toFixed(2), +m.lon.toFixed(2), +m.half.toFixed(2)]; }).filter(c => c[1] === c[1]);
+
 const script = s => '<script>' + s.replace(/<\/script/gi, '<\\/script') + '</script>\n';
 const version = createHash('sha256').update(['index.html', 'style.css', 'radar.js', 'fun.js', 'prices.json', 'app.js'].map(src).join()).digest('hex').slice(0, 12);
 const app = src('app.js').replace('/*VERSION*/', version);
 const out = src('index.html')
   .replace('<!--STYLES-->', () => `<style>${fonts}\n${fs.readFileSync(dep('leaflet/dist/leaflet.css'), 'utf8')}\n${src('style.css')}</style>`)
   .replace('<!--SCRIPTS-->', () => script(fs.readFileSync(dep('leaflet/dist/leaflet.js'), 'utf8').replace(/\/\/# sourceMappingURL.*/, '')) +
-    script(`var MAP=${JSON.stringify(MAP)},CITIES=${JSON.stringify(cities)};`) + script(src('radar.js')) + script(src('fun.js')) + script(`var PRICES=${src('prices.json')};`) + script(app));
+    script(`var MAP=${JSON.stringify(MAP)},CITIES=${JSON.stringify(cities)},COUNTIES=${JSON.stringify(COUNTIES)};`) + script(src('radar.js')) + script(src('fun.js')) + script(`var PRICES=${src('prices.json')};`) + script(app));
 fs.writeFileSync(path.join(here, 'index.html'), out);
 fs.writeFileSync(path.join(here, 'version.json'), JSON.stringify({ v: version }) + '\n'); // open screens watch this and reload
-console.log(`index.html ${(out.length / 1024).toFixed(0)} KB, ${cities.length} cities`);
+console.log(`index.html ${(out.length / 1024).toFixed(0)} KB, ${cities.length} cities, ${COUNTIES.length} counties`);
