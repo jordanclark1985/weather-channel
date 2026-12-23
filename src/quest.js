@@ -6,6 +6,8 @@ var towns=[
  ['La Crosse',43.81,-91.25,58,24],['Chicago',41.88,-87.63,69,43],
  ['New York',40.71,-74,87,29],['Miami',25.76,-80.19,87,78],
  ['Anchorage',61.22,-149.9,9,86],['Honolulu',21.31,-157.86,26,86]];
+/* Weather service text is wrapped at 69 characters; let the screen wrap it instead. */
+function flowQ(x){return safeQ(x).replace(/([^\n])\n(?![\n*]|\s*\n)/g,'$1 ')}
 function safeQ(x){return String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function questChange(){
  pastKey='';past='';
@@ -23,16 +25,46 @@ function questPage(p){
  if(p!=='radar')player.pauseQuest(false);
  [].forEach.call($('qnav').querySelectorAll('[data-page]'),function(b){b.setAttribute('aria-pressed',String(b.dataset.page===p))});
  $('qcontent').scrollTop=0;lastMarkup='';
+ $('qdots').hidden=p==='tv';$('qdots').innerHTML=VIEWS.map(function(v){return '<i'+(v===p?' class="on"':'')+'></i>'}).join('');
  if(adjust&&place){if(p!=='radar')countyOn=store.get('counties')!==false;clearRadar();aim();loadRadar();loadCityTemps()}
  questDraw()
+}
+var VIEWS=['usa','local','radar','days','storm','history'];
+function questStep(by){questPage(VIEWS[(VIEWS.indexOf(page)+by+VIEWS.length)%VIEWS.length])}
+/* Swipe left or right anywhere to change screen. On the TV channel it changes the panel instead. The hourly ribbon and
+   the radar slider keep their own sideways drag. */
+function questSwipe(){
+ var from=null;
+ function moving(){return page==='tv'?$('seg'):page==='radar'?$('map'):$('qcontent')}
+ function put(n,x,ms){n.style.transition=ms?'transform '+ms+'ms ease-out':'none';n.style.transform=x?'translateX('+x+'px)':''}
+ function settle(){if(from&&from.on)put(from.el,0,180);from=null}
+ document.addEventListener('touchstart',function(e){
+  settle();var t=e.touches[0];
+  if(retired||RECEIVER||dialog()||!$('qmenu').hidden||e.touches.length!==1||e.target.closest('#qhours,.radar,.tools,input,select'))return;
+  from={x:t.clientX,y:t.clientY,at:Date.now(),dx:0,el:moving(),page:page}
+ },{passive:true});
+ document.addEventListener('touchmove',function(e){
+  if(!from)return;if(e.touches.length!==1||from.page!==page){settle();return}
+  var t=e.touches[0],dx=t.clientX-from.x,dy=t.clientY-from.y;
+  if(!from.on){if(Math.max(Math.abs(dx),Math.abs(dy))<9)return;if(Math.abs(dx)<Math.abs(dy)*1.2||!e.cancelable){from=null;return}from.on=true}
+  e.preventDefault();from.dx=dx;put(from.el,dx)
+ },{passive:false});
+ document.addEventListener('touchcancel',settle);
+ document.addEventListener('touchend',function(){
+  var f=from;if(!f||!f.on){from=null;return}
+  if(Math.abs(f.dx)<60&&!(Math.abs(f.dx)>25&&Date.now()-f.at<250)){settle();return}
+  from=null;put(f.el,0);var by=f.dx<0?1:-1;
+  if(page==='tv')renderSegment(by);else questStep(by);
+  var n=moving();if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  put(n,by*innerWidth);n.offsetWidth;put(n,0,230)
+ })
 }
 function questKey(e){
  if(!questReady||dialog()||page==='tv')return false;
  if(e.target===$('qscrub'))return true;
  if(e.key==='Escape'){if(!$('qmenu').hidden)$('qmore').click();else questPage('local');return true}
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
-  var views=['usa','local','radar','days','storm','history'];
-  questPage(views[(views.indexOf(page)+(e.key==='ArrowLeft'?5:1))%6]);e.preventDefault();return true}
+  questStep(e.key==='ArrowLeft'?-1:1);e.preventDefault();return true}
  return page!=='radar'&&(e.key==='ArrowDown'||e.key==='ArrowUp')
 }
 function questStart(){
@@ -51,6 +83,7 @@ function questStart(){
  $('qtemps').onclick=function(){questTemps=!questTemps;if(questTemps&&!countyOn){countyOn=true;loadCountyTemps()}drawCities();questDraw()};
  $('qscrub').oninput=function(){player.scrubQuest(+this.value/1000);questDraw()};
  $('qplay').onclick=function(){player.pauseQuest(!player.isPaused());questDraw()};
+ questSwipe();
  questPage(params.get('view')||'local');setInterval(questDraw,1000)
 }
 function pinData(){
@@ -107,10 +140,10 @@ function questDraw(){
  }else{
   html='<article>'+location+'<h2>'+({days:'Extended forecast',storm:'Storm center',history:'Almanac'})[page]+'</h2>';
   if(page==='days')html+='<p>'+source+' · High / Low · Precipitation chance</p><div id="qdays">'+ds.map(function(x){
-   return '<div>'+fmt(x.t+43200,{weekday:'short',day:'numeric',month:'short'})+icon(x.code,true)+'<b>'+deg(x.hi)+' / '+deg(x.lo)+'</b>'+describe(x.code,true)+' · '+pct(x.rain)+'</div>'
+   return '<div><span>'+fmt(x.t+43200,{weekday:'short',day:'numeric',month:'short'})+'</span>'+icon(x.code,true)+'<b>'+deg(x.hi)+' / '+deg(x.lo)+'</b><span>'+describe(x.code,true)+' · '+pct(x.rain)+'</span></div>'
   }).join('')+'</div>';
   if(page==='storm')html+='<p>National Weather Service · '+status+'</p>'+list.map(function(a){
-   return '<h3>'+safeQ(a.event)+' · '+until(a)+'</h3><p>'+safeQ(a.headline)+'</p><p>'+safeQ(a.instruction)+'</p><p>'+safeQ(a.description)+'</p>'
+   return '<h3>'+safeQ(a.event)+' · '+until(a)+'</h3><p>'+safeQ(a.headline)+'</p><p>'+flowQ(a.instruction)+'</p><p>'+flowQ(a.description)+'</p>'
   }).join('')+'<p>Keep a second source for severe weather warnings.</p><button data-page="radar">Open radar →</button>';
   if(page==='history'){if(place)historyQ();html+='<p>'+source+'</p><h3>Today</h3><p>Sunrise '+(d.rise?hm(d.rise):'–')+' · Sunset '+(d.set?hm(d.set):'–')+'</p><p>Humidity '+pct(c&&c.relative_humidity_2m)+' · Dew point '+deg(c&&c.dew_point_2m)+'</p><h3>365 days ago</h3><p>'+past+'</p><small>Open-Meteo historical estimates</small>'}
   html+='</article>'

@@ -1,7 +1,8 @@
-@font-face{font-family:Quest;src:asset(pixelify-sans-latin-700-normal.woff2);font-weight:700;font-display:swap}
-:root{--qnav:clamp(49px,9vh,110px);--qbar:clamp(76px,15vh,180px);--gold:#ffda24;--navy:#100d38;--rim:#928aff;--notice:0px}
+@font-face{font-family:Quest;src:asset(pixelify-sans-latin-700-normal.woff2);font-weight:700;font-display:swap;
+/* Not the digits: its 5 reads as S and its 2 as 8. */unicode-range:U+0000-002F,U+003A-FFFF}
+:root{--qnav:clamp(49px,9vh,110px);--qbar:clamp(76px,15vh,180px);--gold:#ffda24;--navy:#100d38;--rim:#928aff;--notice:0px;--dots:0px}
 body.qwarn{--notice:40px}
-.quest,body[data-quest=radar] .radar{font:700 clamp(16px,1.8vw,48px)/1.1 Quest,monospace;color:#fff8eb}
+.quest,body[data-quest=radar] .radar{font:700 clamp(16px,1.8vw,48px)/1.1 Quest,"Barlow Semi Condensed",sans-serif;color:#fff8eb}
 .quest button,button.quest,#qcard,#qmenu,#qcontent article,body[data-quest=radar] .radar{
  background:linear-gradient(#211957,#0b092f);border:3px solid var(--rim);border-radius:9px;box-shadow:inset 0 2px #dfdaff66,0 3px #080421;padding:.3em .75em}
 .quest button:hover,.quest button[aria-pressed=true],button.quest:hover,#qextended,#qfoot button:last-child,#qhours>div:first-child{background:linear-gradient(#ffe950,#ffb700);border-color:#fff291;color:#140d37}
@@ -17,7 +18,7 @@ body.qwarn{--notice:40px}
 #qalert{position:absolute;top:var(--qnav);left:0;width:100%;height:40px;background:#a21627;color:white;border:2px solid salmon;font-size:18px;z-index:11;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #qreturn{position:absolute;z-index:9;top:.3em;left:50%;transform:translateX(-50%);font-size:16px}
 .idle #qreturn:not(:focus){opacity:0}
-#qview{position:absolute;inset:calc(var(--qnav) + var(--notice)) 0 0;z-index:10;overflow:hidden;background:#12205c}
+#qview{position:absolute;touch-action:pan-y;inset:calc(var(--qnav) + var(--notice) + var(--dots)) 0 0;z-index:10;overflow:hidden;background:#12205c}
 #qscene,#qparticles,#qcontent{position:absolute;inset:0}
 #qscene{background:center 56%/cover asset(river.webp)}
 #qscene.winter{background-image:asset(winter.webp)}
@@ -62,9 +63,9 @@ body[data-quest]:not([data-quest=tv]){cursor:auto}
 body[data-quest]:not([data-quest=tv])>:is(.tools,.place,.panel,.homebox,.ticker,.strip,.key,.hint){visibility:hidden}
 body[data-quest=radar] .radar{top:auto;bottom:0;left:0;width:100%;padding:.45em 3vw}
 body[data-quest=radar] .radar .top{font-size:clamp(16px,1.8vw,40px)}
-body[data-quest=radar] .credit{left:0;right:auto;top:calc(var(--qnav) + var(--notice));bottom:auto;background:#100d38dd;padding:4px;font-size:clamp(12px,1vw,20px);max-width:80%}
+body[data-quest=radar] .credit{left:0;right:auto;top:calc(var(--qnav) + var(--notice) + var(--dots));bottom:auto;background:#100d38dd;padding:4px;font-size:clamp(12px,1vw,20px);max-width:80%}
 body[data-quest=radar] .legend{font-size:clamp(13px,1.2vw,26px)}
-#qcontrols{position:absolute;top:calc(var(--qnav) + var(--notice) + 10px);right:1vw;z-index:9;display:grid;gap:8px;font-size:clamp(16px,1.4vw,32px)}
+#qcontrols{position:absolute;top:calc(var(--qnav) + var(--notice) + var(--dots) + 10px);right:1vw;z-index:9;display:grid;gap:8px;font-size:clamp(16px,1.4vw,32px)}
 #qcontrols button{min-height:42px}
 @media(max-aspect-ratio:1/1),(max-width:720px){
  #qnav{gap:5px;justify-content:space-evenly}
@@ -103,3 +104,34 @@ body[data-quest=radar] #qtimeline{display:flex;gap:1em;align-items:center;font-s
 #qmenu{top:calc(var(--qnav) + var(--notice))}
 @media(max-width:720px){#qalert{font-size:16px}#qcard button:last-child{font-size:15px}#qcard small{font-size:14px}}
 @media(min-aspect-ratio:17/9){#qcard{font-size:3.35vh}}
+#map,.panel{touch-action:pan-y}
+#qdots{display:none}
+#qdays span{display:block}
+/* Phones, upright and sideways: dots show which screen is open, and everything is sized to fit. */
+@media(max-width:720px),(max-height:500px){
+ :root{--dots:14px}
+ #qdots:not([hidden]){display:flex;position:absolute;z-index:10;top:calc(var(--qnav) + var(--notice));left:0;right:0;height:var(--dots);align-items:center;justify-content:center;gap:8px;background:#09072a}
+ #qdots i{width:7px;height:7px;border-radius:50%;background:#6a60b8}#qdots i.on{background:var(--gold);width:18px;border-radius:4px}
+ body.qwarn{--notice:32px}#qalert{height:32px;padding:0 .6em}
+}
+@media(max-width:720px) and (orientation:portrait){
+ body[data-quest=radar] .credit{max-width:calc(100% - 92px);text-align:left;font-size:10px;line-height:1.2}
+ #qhours>div{flex-basis:25%}
+ #qmap{--map:min(54vw,27vh);background-size:100% var(--map);padding:calc(var(--map) + 6px) 6px 6px;grid-auto-rows:minmax(36px,1fr)}
+ #qmap button{min-height:0}#qmap svg{width:26px;height:26px}
+ #qcontent article{margin:6px auto;padding:.5em .6em}#qcontent article h2{margin:.35em 0 .2em}#qcontent article p{margin:.3em 0}
+ #qdays{grid-template-columns:1fr;gap:4px;font-size:15px}
+ #qdays div{display:grid;grid-template-columns:5.6em 32px 4.9em 1fr;gap:6px;align-items:center;text-align:left;padding:2px 8px}
+ #qdays svg{width:30px;height:30px}#qdays b{margin:0;font-size:18px}
+}
+@media(max-width:720px) and (orientation:portrait){#qreturn{top:6px;bottom:auto}}
+@media(max-height:500px) and (orientation:landscape){
+ #qreturn{top:12vh;font-size:13px}
+ :root{--dots:10px;--qnav:42px;--qbar:62px}body.qwarn{--notice:26px}#qalert{height:26px;font-size:15px}
+ #qnav button{min-height:30px;padding:0 .7em}#qnav strong{font-size:19px}
+ #qcard{display:grid;grid-template-columns:auto auto;gap:0 14px;align-items:center;width:auto;max-width:62%;top:6px;max-height:calc(100% - var(--qbar) - 12px);padding:.35em .7em}
+ #qcard .qname{padding:0}#qcard .qbig{border:0;font-size:30px}#qcard h2{font-size:17px;margin:0}#qcard p,#qcard small{padding:.25em 0;min-width:0}#qcard button:last-child{padding:.3em .5em}
+ #qcontent article{margin:6px auto;padding:.4em .7em}#qcontent article h2{display:inline-block;margin:0 0 0 .6em}
+ #qdays{grid-template-columns:repeat(4,1fr);gap:5px;font-size:13px}#qdays div{padding:3px}#qdays svg{width:26px;height:26px}
+ body[data-quest=radar] .credit{font-size:10px}#qcontrols button{min-height:36px}
+}

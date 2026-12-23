@@ -36,6 +36,9 @@ Options: `&zoom=7` (5 wide to 10 close), `&units=metric`.
 
 ## Phone
 
+Swipe left or right to move between USA, Local, Radar, Extended forecast, Storm center and Almanac; the dots show which
+one is open. On the TV channel a swipe changes the panel. The hourly ribbon and radar slider keep their own sideways drag.
+
 Upright, the page is laid out for reading. Sideways, it shows the full TV picture, so mirroring the phone's screen fills
 a TV. **TV view** goes full screen and turns it for you where the phone allows it. "Add to Home screen" installs it
 with its own icon (`app.webmanifest`).
