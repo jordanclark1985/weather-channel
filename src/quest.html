@@ -8,11 +8,13 @@
  <button id="qloc">Change location / units</button>
  <button data-page="days">Extended forecast</button><button data-page="storm">Storm center</button>
  <button data-page="history">Almanac</button><button data-page="tv">TV channel</button>
+ <button data-page="scenes">Weather scenes</button>
  <button id="qfull">Full screen</button>
 </div>
 <button id="qalert" class="quest" data-page="storm" role="status" hidden></button>
 <main id="qview" class="quest">
- <div id="qscene"></div><div id="qparticles"></div>
+ <div id="qscene"></div><canvas id="qparticles" aria-hidden="true"></canvas>
+ <div id="qgallery" hidden><label>Preview <select id="qsample"></select></label><button data-page="local">Back to live</button></div>
  <div id="qcontent"></div>
 </main>
 <div id="qcontrols" class="quest" hidden>

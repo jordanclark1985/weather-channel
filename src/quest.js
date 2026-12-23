@@ -9,11 +9,11 @@ var towns=[
 function safeQ(x){return String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function questChange(){
  pastKey='';past='';
- if(page==='usa')questPage('local');
+ if(page==='usa'||page==='scenes')questPage('local');
  lastMarkup='';setTimeout(questDraw,0)
 }
 function questPage(p){
- if(['local','usa','days','storm','history','tv','radar'].indexOf(p)<0)p='local';
+ if(['local','usa','days','storm','history','tv','radar','scenes'].indexOf(p)<0)p='local';
  if(RECEIVER)p='tv';
  var adjust=(page==='radar')!==(p==='radar');
  page=p;document.body.dataset.quest=p;
@@ -27,6 +27,7 @@ function questPage(p){
  questDraw()
 }
 function questKey(e){
+ if(e.target===$('qsample'))return true;
  if(!questReady||dialog()||page==='tv')return false;
  if(e.target===$('qscrub'))return true;
  if(e.key==='Escape'){if(!$('qmenu').hidden)$('qmore').click();else questPage('local');return true}
@@ -72,11 +73,13 @@ function historyQ(){
 }
 function questDraw(){
  if(retired)return;
- var now=Date.now(),list=liveAlerts(),alert=$('qalert'),content=$('qcontent'),scene=$('qscene');
+ var now=Date.now(),list=liveAlerts(),alert=$('qalert'),content=$('qcontent');
  alert.hidden=page==='tv'||page==='storm'||!list.length;
  alert.textContent=list.length?list[0].event+' · '+place.name+' · Details →':'';
  document.body.classList.toggle('qwarn',!alert.hidden);
  $('qclock').textContent=hm(now/1000);
+ $('qgallery').hidden=page!=='scenes';$('qcontent').hidden=page==='scenes';
+ if(page==='tv'||page==='radar')sky.update(null,{},now);
  if(page==='tv')return;
  $('qplay').textContent=player.isPaused()?'Play':'Pause';$('qtemps').textContent=questTemps?'Hide °':'Show °';
  if(page==='radar'){
@@ -86,9 +89,8 @@ function questDraw(){
  var c=wx&&wx.current,unit=metric?'C':'F',name=safeQ(place&&place.name),html='',ds=c?days():[],d=ds.filter(function(x){return isToday(x.t+43200)})[0]||{};
  var error=wxFail?'Forecast unavailable · Retrying…':'Loading forecast…';
  var source=c?((wxFail||now-wxAt>10*MIN?'Update delayed · ':'')+(wx.source||'Open-Meteo')+' · Retrieved '+hm(wxAt/1000)):error;
- var kind=c?wetKind(c.weather_code):'';
- scene.className=(kind==='Snow'||(c&&hourNow('snow_depth')>0)?'winter':'summer')+(c&&!c.is_day?' night':'')+(kind?' overcast':'');
- $('qparticles').className=page!=='local'||!kind?'':kind==='Snow'?'snow':'rain';
+ sky.update(c,d,now);
+ if(page==='scenes')return;
  var location='<button data-locate class="qname">⌖ '+(name||'Location')+' ▾</button>';
  var status=!place||!inUS(place)?'US alerts only':alertState==='failed'?'Alert feed unavailable':alertState==='none'?'Checking alerts…':list.length?list.length+(list.length===1?' active alert':' active alerts'):'No active alerts';
  if(page==='usa'){

@@ -47,8 +47,8 @@ const script = s => '<script>' + s.replace(/<\/script/gi, '<\\/script') + '</scr
 const art = file => fs.readFileSync(path.join(here,'art',file)).toString('base64');
 const questCSS = src('quest.css').replace(/asset\(([-.\w]+)\)/g, (_,f) =>
   'url(data:'+(f.endsWith('.woff2')?'font/woff2':'image/webp')+';base64,'+art(f)+')');
-const version = createHash('sha256').update(['quest.js','quest.html','index.html', 'style.css', 'radar.js', 'fun.js', 'prices.json', 'app.js'].map(src).join()).update(questCSS).digest('hex').slice(0, 12);
-const app = src('app.js').replace('/*QUEST*/', () => src('quest.js')).replace('/*VERSION*/', version);
+const version = createHash('sha256').update(['sky.js','quest.js','quest.html','index.html', 'style.css', 'radar.js', 'fun.js', 'prices.json', 'app.js'].map(src).join()).update(questCSS).digest('hex').slice(0, 12);
+const app = src('app.js').replace('/*QUEST*/', () => src('quest.js')+'\n'+src('sky.js')).replace('/*VERSION*/', version);
 const out = src('index.html')
   .replace('<!--QUEST-->', () => src('quest.html'))
   .replace('<!--STYLES-->', () => `<style>${fonts}\n${fs.readFileSync(dep('leaflet/dist/leaflet.css'), 'utf8')}\n${src('style.css')}
