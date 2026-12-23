@@ -55,7 +55,7 @@ turns it off on that screen.
 | Beer and whiskey headlines | The Full Pint, PorchDrinking, Brewers Association, CraftBeer.com, The Whiskey Wash, Fred Minnick | 30 min |
 | On this day | Wikipedia (CC BY-SA) | daily |
 | Whiskey prices | Iowa Data Hub, Iowa Liquor Products | with each build |
-| County temperatures, US only | Airport and highway stations via Iowa Environmental Mesonet, blended from the nearest four; arrows compare with 3 hours earlier | 5 min |
+| County temperatures, US only | Airports and state road sensors via Iowa Environmental Mesonet, carried to the present by half their last hour's trend and blended from the nearest four; arrows compare with 3 hours earlier | recalculated every minute, new readings every 2 to 6 min |
 | Alerts, US only | National Weather Service | 1 min |
 
 Radar and map code: Leaflet (BSD-2-Clause). Typeface: Barlow (OFL). City list: GeoNames (CC BY 4.0).
