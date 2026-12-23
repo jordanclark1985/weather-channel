@@ -1,0 +1,105 @@
+@font-face{font-family:Quest;src:asset(pixelify-sans-latin-700-normal.woff2);font-weight:700;font-display:swap}
+:root{--qnav:clamp(49px,9vh,110px);--qbar:clamp(76px,15vh,180px);--gold:#ffda24;--navy:#100d38;--rim:#928aff;--notice:0px}
+body.qwarn{--notice:40px}
+.quest,body[data-quest=radar] .radar{font:700 clamp(16px,1.8vw,48px)/1.1 Quest,monospace;color:#fff8eb}
+.quest button,button.quest,#qcard,#qmenu,#qcontent article,body[data-quest=radar] .radar{
+ background:linear-gradient(#211957,#0b092f);border:3px solid var(--rim);border-radius:9px;box-shadow:inset 0 2px #dfdaff66,0 3px #080421;padding:.3em .75em}
+.quest button:hover,.quest button[aria-pressed=true],button.quest:hover,#qextended,#qfoot button:last-child,#qhours>div:first-child{background:linear-gradient(#ffe950,#ffb700);border-color:#fff291;color:#140d37}
+.quest button:focus-visible{outline:3px solid white}
+#qnav,#qfoot,#qhours{display:flex;align-items:center;gap:1vw;background:linear-gradient(#191446,#09072a);border-block:4px solid #796cef;padding:0 2vw}
+#qnav{position:absolute;inset:0 0 auto;height:var(--qnav);z-index:12}
+#qnav strong{font-size:min(3vw,5.7vh);margin-right:auto;white-space:nowrap;text-shadow:2px 3px #37216f}
+#qnav i{font:normal 1.14em Arial;color:var(--gold)}
+#qnav time{margin-left:auto;border-left:2px solid #7366dc;padding-left:2vw;white-space:nowrap}
+#qnav button{min-width:10vw;padding:.24em .6em;font-size:min(2.3vw,4.6vh)}
+#qnav #qmore{min-width:0}
+#qmenu{position:absolute;right:2vw;top:var(--qnav);z-index:16;display:grid;gap:7px;max-height:80%;overflow:auto}
+#qalert{position:absolute;top:var(--qnav);left:0;width:100%;height:40px;background:#a21627;color:white;border:2px solid salmon;font-size:18px;z-index:11;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#qreturn{position:absolute;z-index:9;top:.3em;left:50%;transform:translateX(-50%);font-size:16px}
+.idle #qreturn:not(:focus){opacity:0}
+#qview{position:absolute;inset:calc(var(--qnav) + var(--notice)) 0 0;z-index:10;overflow:hidden;background:#12205c}
+#qscene,#qparticles,#qcontent{position:absolute;inset:0}
+#qscene{background:center 56%/cover asset(river.webp)}
+#qscene.winter{background-image:asset(winter.webp)}
+#qscene.night{filter:brightness(.72) saturate(.89) hue-rotate(8deg)}
+#qscene.overcast:after{content:"";position:absolute;inset:0;background:linear-gradient(#1a257e88,transparent 65%)}
+#qparticles{pointer-events:none;inset:-160px}
+#qparticles.snow{background-image:radial-gradient(2px 2px at 22% 50%,white 90%,transparent),radial-gradient(1px 1px at 40% 40%,white 96%,transparent);background-size:83px 101px,61px 53px;animation:qfall 6s linear infinite}
+#qparticles.rain{background:linear-gradient(#bceaffaa 12%,transparent 13%) 0 0/2px 80px repeat-y; background-image:radial-gradient(1px 9px at center,#bddfffaa 90%,transparent);background-size:31px 83px;background-repeat:repeat;transform:rotate(12deg);animation:qrain .48s linear infinite}
+@keyframes qfall{to{background-position:83px 202px,61px 159px}}
+@keyframes qrain{to{background-position:0 166px}}
+@media(prefers-reduced-motion:reduce){#qparticles{animation:none!important}}
+#qcontent{overflow:auto}
+#qcard{position:absolute;top:4%;left:2%;width:29%;max-height:calc(94% - var(--qbar));overflow:auto;padding:.5em .8em;font-size:min(2.05vw,3.7vh)}
+#qcard>*{display:block}
+#qcard .qname{background:none;border:none;box-shadow:none;padding:0 0 .36em;text-align:left;color:white;font-size:1.18em;overflow-wrap:anywhere}
+#qcard p,#qcard small{border-top:2px solid #8273d2;padding:.3em 0}
+#qcard em,#qcontent h3{color:var(--gold);font-style:normal}
+#qcard h2{font-size:1.3em;margin-bottom:.15em}
+#qcard small,#qfoot small{font:600 max(14px,1.18vw) "Barlow Semi Condensed",sans-serif;color:#c5dfff}
+#qcard button:last-child{font-size:.75em;width:100%}
+#qcard .qbig{display:flex;align-items:center;font-size:2.55em;border-top:2px solid #8273d2;letter-spacing:-.07em}
+.quest svg{width:2.4em;height:2.4em;flex:none}
+.qbig svg{width:1.3em;height:1.3em}
+#qhours,#qfoot{position:absolute;bottom:0;left:0;width:100%;height:var(--qbar);gap:0}
+#qhours{width:86%;padding:0;overflow-x:auto;scrollbar-width:thin;scroll-snap-type:x proximity}
+#qhours>div,#qmap button{display:flex;align-items:center;justify-content:center}
+#qhours>div{height:92%;flex:0 0 16.6667%;border-right:2px solid #8171ef;scroll-snap-align:start;font-size:min(1.7vw,3.1vh)}
+#qhours b,#qmap b{display:block;font-size:1.5em}
+#qextended{position:absolute;bottom:0;right:0;width:14%;height:var(--qbar);padding:0}
+[data-quest=usa] #qscene{display:none}
+#qmap{position:absolute;inset:0 0 var(--qbar);background:center/100% 100% asset(usa.webp)}
+#qmap button{position:absolute;transform:translate(-50%,-50%);font-size:min(1.45vw,2.6vh);padding:.15em .5em;white-space:nowrap}
+#qfoot{justify-content:space-between;gap:8px}
+#qcontent article{width:90%;margin:2vh auto;padding:1em;overflow-wrap:anywhere}
+#qcontent article h2{margin:.45em 0;color:var(--gold)}
+#qcontent article p{font:500 1em/1.4 "Barlow Semi Condensed",sans-serif;margin:.5em 0;white-space:pre-line}
+#qdays{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;font-size:.84em}
+#qdays div{background:#322675;border:1px solid var(--rim);padding:.5em;text-align:center}
+#qdays svg,#qdays b{display:block;margin:auto}
+#qdays b{color:var(--gold);font-size:1.3em}
+body[data-quest]:not([data-quest=tv]){cursor:auto}
+body[data-quest]:not([data-quest=tv])>:is(.tools,.place,.panel,.homebox,.ticker,.strip,.key,.hint){visibility:hidden}
+body[data-quest=radar] .radar{top:auto;bottom:0;left:0;width:100%;padding:.45em 3vw}
+body[data-quest=radar] .radar .top{font-size:clamp(16px,1.8vw,40px)}
+body[data-quest=radar] .credit{left:0;right:auto;top:calc(var(--qnav) + var(--notice));bottom:auto;background:#100d38dd;padding:4px;font-size:clamp(12px,1vw,20px);max-width:80%}
+body[data-quest=radar] .legend{font-size:clamp(13px,1.2vw,26px)}
+#qcontrols{position:absolute;top:calc(var(--qnav) + var(--notice) + 10px);right:1vw;z-index:9;display:grid;gap:8px;font-size:clamp(16px,1.4vw,32px)}
+#qcontrols button{min-height:42px}
+@media(max-aspect-ratio:1/1),(max-width:720px){
+ #qnav{gap:5px;justify-content:space-evenly}
+ #qnav time,#qnav strong{display:none}
+ #qnav button{font-size:17px;min-height:37px;flex:auto;padding:3px}
+ #qcard{font-size:clamp(15px,4vw,24px);width:fit-content;min-width:55%;max-width:95%;top:2%}
+ #qscene{background-position:60% center}
+ #qhours>div{flex-basis:33.333%;font-size:15px;flex-direction:column;text-align:center}
+ #qhours span b{font-size:19px}
+ #qhours svg{width:32px;height:32px}
+ #qhours{width:78%}#qextended{width:22%;font-size:14px}
+ #qmap{background:top center/100% auto no-repeat asset(usa.webp);display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:56vw 6px 10px;overflow:auto}
+ #qmap button{position:static;transform:none;font-size:14px;min-height:52px;padding:3px}
+ #qmap b{display:inline;margin-left:5px;font-size:16px}
+ #qfoot small{display:none}#qfoot button{padding:.4em}
+ #qdays{grid-template-columns:repeat(2,1fr);font-size:14px}
+ #qcontent article{width:96%;padding:.6em}
+ #qreturn{left:50%;top:auto;bottom:8%;font-size:13px}
+}
+@media(max-height:500px){
+ #qcard{font-size:14px;max-height:calc(97% - var(--qbar))}
+ #qnav button{font-size:16px}
+ #qcontrols{grid-template-columns:1fr 1fr;font-size:14px}
+}
+#qtimeline,body[data-quest=radar] .track{display:none}
+body[data-quest=radar] #qtimeline{display:flex;gap:1em;align-items:center;font-size:max(14px,1.2vw);margin:.3em 0}
+#qscrub{flex:1;min-width:0;accent-color:var(--gold);cursor:pointer}
+#qfuture{color:#bab0ff}
+#qcontrols:before{content:attr(data-name);position:fixed;left:50%;top:48%;transform:translate(-50%,.7em);color:#fff;text-shadow:0 2px 2px black;background:#09072ac9;padding:3px 8px;border-radius:5px;max-width:54vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;pointer-events:none}
+#qalert{font-family:"Barlow Semi Condensed",sans-serif}
+#qcard .qbig,#qhours b,#qmap b,#qdays b{font-family:"Barlow Semi Condensed",sans-serif;letter-spacing:0}
+#qcard .qbig{font-size:2.45em}
+#qmap button:hover,#qcard button:hover{border-color:gold}
+#qmap button:hover{z-index:1}
+#qcard .qname:hover{color:var(--gold)}
+#qmenu{top:calc(var(--qnav) + var(--notice))}
+@media(max-width:720px){#qalert{font-size:16px}#qcard button:last-child{font-size:15px}#qcard small{font-size:14px}}
+@media(min-aspect-ratio:17/9){#qcard{font-size:3.35vh}}

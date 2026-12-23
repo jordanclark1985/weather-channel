@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Local Weather Channel</title>
+<title>Weather Quest</title>
 <meta name="theme-color" content="#10202b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Weather">
 <link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <!--STYLES--></head>
@@ -18,6 +18,7 @@
 <div class="key" id="key" hidden><b>County temps <span id="ktime"></span></b><span class="up"></span><span class="down"></span>Past 3 hours</div>
 <p class="tip" id="tip" role="status" hidden></p>
 <section class="radar"><div class="top"><span id="rlabel">Loading radar</span><span id="rtime"></span></div>
+ <div id="qtimeline"><span>Observed</span><input type="range" aria-label="Radar time" id="qscrub" min="0" max="1000" value="0"><span id="qfuture" hidden>Forecast</span></div>
  <div class="track" id="track"><i id="done"></i><i id="ahead"></i></div><div class="legend">Light<i id="scale"></i>Heavy</div></section>
 <section class="strip" id="strip"><div class="head"><b id="stitle">Forecast</b><span id="supd">Loading</span><span id="snote"></span></div><div class="daysrow" id="days"></div></section>
 <div class="credit" id="credit"></div>
@@ -34,5 +35,6 @@
  <form id="lineform"><input id="line" maxlength="160" autocomplete="off" aria-label="Your own message" placeholder="Add your own message"><button>Add</button></form>
  <div class="own" id="own"></div><div class="foot"><button id="tclose" type="button">Done</button></div>
 </div></div>
+<!--QUEST-->
 <!--SCRIPTS-->
 </body></html>

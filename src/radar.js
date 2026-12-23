@@ -188,7 +188,7 @@ function RadarPlayer(map,pane,onShow){
   var newest=sets.past.length?sets.past[sets.past.length-1].time:0;
   frames=sets.past.concat(sets.future.filter(function(f){return f.time>Math.max(newest,Date.now()/1000)}));
   /* Start on the live picture, and go straight back to it whenever a newer scan arrives. */
-  if(newest&&(pos===null||newest>lastNewest)){if(pos!==null)cross();pos=newest;hold=LIVE}
+  if(newest&&(pos===null||(!paused&&newest>lastNewest))){if(pos!==null)cross();pos=newest;hold=LIVE}
   lastNewest=newest;
   if(complete)askFlows()}
  /* kind: past or future. Frames already loaded are kept, so a refresh only fetches what is new. */
@@ -207,6 +207,7 @@ function RadarPlayer(map,pane,onShow){
  this.zoomed=function(by,x,y){
   cross();if(!haunt)return;fade=0;scale*=by;ghost.style.transformOrigin=x+'px '+y+'px';ghost.style.transform='scale('+scale+')';paint()};
  this.drop=function(){if(haunt)drop()};
+ this.canScrub=function(){return !!sets.pastReady&&sets.past.length>1};
  this.isReady=function(){return !!sets.pastReady&&!want.past&&!want.future&&sets.past.length>0};
  this.state=function(){return{pos:pos,hold:hold}};
  this.adopt=function(s){if(s.pos!==null&&frames.length&&s.pos>=frames[0].time&&s.pos<=frames[frames.length-1].time){pos=s.pos;hold=s.hold;fade=1;paint()}};
@@ -224,6 +225,17 @@ function RadarPlayer(map,pane,onShow){
   var a=frames[0].time,z=frames[frames.length-1].time,n=sets.past.length?sets.past[sets.past.length-1].time:a,s=(n-a)/450,m=Math.min(z,n+64800);
   var at=function(t){return t<=n?(t-a)/450:t<=m?s+(t-n)/3600:s+(m-n)/3600+(t-m)/7200};return{now:at(n)/(at(z)||1),pos:at(pos)/(at(z)||1)}}
  var lastT=0,slow=0,stopped=false;
+ var paused=false;
+ this.scrubQuest=function(f){
+  if(!frames.length||!sets.past.length)return;
+  var a=frames[0].time,z=frames[frames.length-1].time,n=sets.past[sets.past.length-1].time;
+  var m=Math.min(z,n+64800),past=(n-a)/450,mid=(m-n)/3600;
+  var t=f*(past+mid+(z-m)/7200);
+  pos=t<=past?a+t*450:t<=past+mid?n+(t-past)*3600:m+(t-past-mid)*7200;
+  hold=0;paused=true
+ };
+ this.pauseQuest=function(value){paused=value};
+ this.isPaused=function(){return paused};
  function loop(ts){
   if(stopped)return;requestAnimationFrame(loop);
   if(ts-lastT<30)return;var real=ts-lastT,dt=Math.min(.12,real/1000);lastT=ts;
@@ -232,7 +244,8 @@ function RadarPlayer(map,pane,onShow){
   slow=real>75&&real<1000?slow+1:Math.max(0,slow-1);if(slow>45&&quality>420){quality=Math.round(quality*.7);slow=0;self.resize()}
   var first=frames[0].time,last=frames[frames.length-1].time,newest=sets.past.length?sets.past[sets.past.length-1].time:first;
   if(pos<first)pos=first;
-  if(want.past&&!sets.pastReady){pos=newest}
+  if(!paused&&want.past&&!sets.pastReady){pos=newest}
+  else if(paused){}
   else if(hold>0)hold-=dt;
   else if(pos>=last){cross();pos=first;hold=.6}
   else{var was=pos;pos=Math.min(last,pos+rate(pos,newest)*dt);if(was<newest&&pos>=newest){pos=newest;hold=LIVE}else if(pos>=last)hold=2}
