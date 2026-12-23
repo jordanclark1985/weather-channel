@@ -33,8 +33,8 @@ turns it off on that screen.
 
 | What | Source | Refresh |
 |---|---|---|
-| Radar, lower 48 states | NOAA NEXRAD via Iowa Environmental Mesonet | 2 min check, new scan every 5 |
-| Radar, elsewhere | RainViewer (personal and educational use only) | 2 min check, new scan every 10 |
+| Radar, lower 48 states | NOAA NEXRAD via Iowa Environmental Mesonet | 30 sec check, new scan every 5 min |
+| Radar, elsewhere | RainViewer (personal and educational use only) | 30 sec check, new scan every 10 min |
 | Future radar, lower 48, 48 hours ahead | NOAA HRRR model via Iowa Environmental Mesonet | 10 min check, new run hourly |
 | Forecast, 16 days ahead | Open-Meteo (free for non-commercial use) | 5 min |
 | City temperatures | Open-Meteo | 15 min |

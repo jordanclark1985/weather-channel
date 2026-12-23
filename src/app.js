@@ -5,7 +5,7 @@ var $=function(id){return document.getElementById(id)};
 var MIN=60000;
 /* Shown until a screen has its own saved location. This file is public: keep it to town level. */
 var DEFAULT_PLACE={name:'La Crescent',lat:43.828,lon:-91.304,country:'US'};
-var SEGMENT_MS=14000, WEATHER_MS=5*MIN, CITY_MS=15*MIN, TEXT_MS=10*MIN, FUTURE_MS=10*MIN, ALERT_MS=MIN, RADAR_MS=2*MIN, TICKER_REM_PER_SEC=11;
+var SEGMENT_MS=14000, WEATHER_MS=5*MIN, CITY_MS=15*MIN, TEXT_MS=10*MIN, FUTURE_MS=10*MIN, ALERT_MS=MIN, RADAR_MS=MIN/2, TICKER_REM_PER_SEC=11;
 var params=new URLSearchParams(location.search);
 var store={get:function(k){try{return JSON.parse(localStorage.getItem('wx.'+k))}catch(e){return null}},
  set:function(k,v){try{localStorage.setItem('wx.'+k,JSON.stringify(v))}catch(e){}}};
@@ -106,7 +106,7 @@ function stamp(sec){return new Date(sec*1000).toISOString().replace(/\D/g,'').sl
 function radarSource(){
  if(conus(place)){
   /* Ask for each scan by its exact time: the times shown are true, and old scans never download twice. */
-  return getJSON(IEM+'/data/gis/images/4326/USCOMP/n0q_0.json?t='+Math.floor(Date.now()/MIN)).then(function(j){return Date.parse(j.meta.valid)/1000}).catch(function(){return NaN}).then(function(t){
+  return getJSON(IEM+'/data/gis/images/4326/USCOMP/n0q_0.json?t='+Math.floor(Date.now()/RADAR_MS)).then(function(j){return Date.parse(j.meta.valid)/1000}).catch(function(){return NaN}).then(function(t){
    if(!t)t=Math.floor(Date.now()/(5*MIN))*300-300;
    var list=[];for(var m=45;m>=0;m-=5)list.push({time:t-m*60,url:IEM+'/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-'+stamp(t-m*60)+'/{z}/{x}/{y}.png'});
    return{list:list,kind:'n0q',max:10,coarser:0,credit:'Radar: NOAA/NWS NEXRAD via Iowa Environmental Mesonet'}})}
@@ -147,10 +147,11 @@ function radarFailed(){
 function clearRadar(){player.clear();player.unready();futureAt=0;radarText('Loading radar','');$('done').style.width=$('ahead').style.width='0'}
 var radarShown='';
 function radarText(a,b){if(a+b===radarShown)return;radarShown=a+b;$('rlabel').textContent=a;$('rtime').textContent=b}
+function age(s){var m=Math.floor(s/60);return m<1?'just in':m+' min ago'}
 function showRadar(s){
- var now=Date.now()/1000,step=s.future?900:300,t=s.latest?s.newest:Math.floor(s.time/step)*step;
+ var now=Date.now()/1000,step=s.future?900:300,t=s.latest?s.newest:(s.future?Math.ceil:Math.floor)(s.time/step)*step;
  document.querySelector('.radar').className='radar'+(s.future?' ahead':'');
- radarText(s.future?'Future radar, +'+Math.max(1,Math.round((s.time-now)/3600))+' hr':now-s.newest>25*60?'Radar delayed':s.latest?'Latest radar':'Past radar',(isToday(t)?'':fmt(t,{weekday:'short'})+' ')+hm(t));
+ radarText(s.future?'Future radar, +'+Math.max(1,Math.round((s.time-now)/3600))+' hr':now-s.newest>25*60?'Radar delayed':s.latest?'Live radar, '+age(now-s.newest):'Past radar',(isToday(t)?'':fmt(t,{weekday:'short'})+' ')+hm(t));
  $('track').style.background='linear-gradient(90deg,#35505f '+s.now*100+'%,#28505f '+s.now*100+'%)';
  $('done').style.width=Math.min(s.pos,s.now)*100+'%';$('ahead').style.left=s.now*100+'%';$('ahead').style.width=Math.max(0,s.pos-s.now)*100+'%'}
 

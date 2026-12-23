@@ -84,7 +84,7 @@ var FS='precision highp float;varying vec2 c;uniform sampler2D A,B,F,P;uniform v
 function RadarPlayer(map,pane,onShow){
  var canvas=document.createElement('canvas'),gl=null,ctx=null,U={},tex={},quality=960,self=this;
  canvas.style.cssText='position:absolute;left:0;top:0;opacity:.9;pointer-events:none';map.getPane(pane).appendChild(canvas);
- var pal=paletteBytes(),size={x:1,y:1},seen=1,frames=[],sets={past:[],future:[]},want={past:null,future:null},flows={},ids=0,pos=null,hold=0,fade=1,shownPair='';
+ var pal=paletteBytes(),size={x:1,y:1},seen=1,frames=[],sets={past:[],future:[]},want={past:null,future:null},flows={},ids=0,pos=null,hold=0,fade=1,shownPair='',lastNewest=0,LIVE=10 /* seconds to rest on the live picture */;
  this.gradient='linear-gradient(90deg,'+RAMP.slice(1).map(function(r){return'rgb('+r.slice(1,4).join(',')+') '+Math.round((r[0]-9)/66*100)+'%'}).join(',')+')';
 
  /* ---- worker ---- */
@@ -174,7 +174,9 @@ function RadarPlayer(map,pane,onShow){
   if(complete)w.list.forEach(function(x){if(x.bad)discard(x)});
   var newest=sets.past.length?sets.past[sets.past.length-1].time:0;
   frames=sets.past.concat(sets.future.filter(function(f){return f.time>Math.max(newest,Date.now()/1000)}));
-  if(pos===null&&newest){pos=newest;hold=2.5}
+  /* Start on the live picture, and go straight back to it whenever a newer scan arrives. */
+  if(newest&&(pos===null||newest>lastNewest)){if(pos!==null)fade=0;pos=newest;hold=LIVE}
+  lastNewest=newest;
   if(complete)askFlows()}
  /* kind: past or future. Frames already loaded are kept, so a refresh only fetches what is new. */
  this.load=function(kind,list,opt,done){
@@ -212,7 +214,7 @@ function RadarPlayer(map,pane,onShow){
   if(want.past&&!sets.pastReady){pos=newest}
   else if(hold>0)hold-=dt;
   else if(pos>=last){pos=first;hold=.4;fade=0}
-  else{var was=pos;pos=Math.min(last,pos+rate(pos,newest)*dt);if(was<newest&&pos>=newest){pos=newest;hold=2.5}else if(pos>=last)hold=2}
+  else{var was=pos;pos=Math.min(last,pos+rate(pos,newest)*dt);if(was<newest&&pos>=newest){pos=newest;hold=LIVE}else if(pos>=last)hold=2}
   if(fade<1)fade=Math.min(1,fade+dt*2.5);canvas.style.opacity=(.9*fade).toFixed(2);
   var i=0;while(i<frames.length-2&&frames[i+1].time<=pos)i++;
   var a=frames[i],b=frames[i+1]||a;draw(a,b,b===a?0:Math.max(0,Math.min(1,(pos-a.time)/(b.time-a.time))));
