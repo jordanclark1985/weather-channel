@@ -834,7 +834,19 @@ body.qwarn{--notice:40px}
 #qnav time{margin-left:auto;border-left:2px solid #7366dc;padding-left:2vw;white-space:nowrap}
 #qnav button{min-width:10vw;padding:.24em .6em;font-size:min(2.3vw,4.6vh)}
 #qnav #qmore{min-width:0}
-#qmenu{position:absolute;right:2vw;top:var(--qnav);z-index:16;display:grid;gap:7px;max-height:80%;overflow:auto}
+#qmenu,#qshade{position:absolute;top:calc(var(--qnav) + var(--notice));right:0;bottom:0;visibility:hidden;pointer-events:none}
+#qmenu{z-index:16;width:min(88vw,23em);display:grid;align-content:start;gap:.55em;overflow:auto;overscroll-behavior:contain;
+ padding:.8em 1em max(1em,env(safe-area-inset-bottom));border-radius:0;border-width:0 0 0 4px;transform:translateX(101%);
+ transition:transform .26s cubic-bezier(.2,.8,.25,1),visibility 0s .26s}
+#qshade{z-index:15;left:0;background:#070421a6;opacity:0;transition:opacity .24s,visibility 0s .26s}
+#qmenu button{min-height:46px;text-align:left;padding:.55em .75em}
+.qdrawerhead{display:flex;align-items:center;justify-content:space-between;color:var(--gold);font-size:1.35em;padding-bottom:.4em;border-bottom:2px solid #7665d1}
+#qmenu #qclose{padding:0;width:46px;text-align:center}
+.showMenu #qmenu,.showMenu #qshade,.dragMenu #qmenu,.dragMenu #qshade{visibility:visible;pointer-events:auto;transition-delay:0s}
+.showMenu #qmenu{transform:translateX(0)}
+.showMenu #qshade{opacity:1}
+.dragMenu #qmenu,.dragMenu #qshade{transition:none}
+@media(prefers-reduced-motion:reduce){#qmenu,#qshade{transition:none}}
 #qalert{position:absolute;top:var(--qnav);left:0;width:100%;height:40px;background:#a21627;color:white;border:2px solid salmon;font-size:18px;z-index:11;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #qreturn{position:absolute;z-index:9;top:.3em;left:50%;transform:translateX(-50%);font-size:16px}
 .idle #qreturn:not(:focus){opacity:0}
@@ -926,7 +938,7 @@ body[data-quest=radar] #qtimeline{display:flex;gap:1em;align-items:center;font-s
 #qmap button:hover,#qcard button:hover{border-color:gold}
 #qmap button:hover{z-index:1}
 #qcard .qname:hover{color:var(--gold)}
-#qmenu{top:calc(var(--qnav) + var(--notice))}
+
 @media(max-width:720px){#qalert{font-size:16px}#qcard button:last-child{font-size:15px}#qcard small{font-size:14px}}
 @media(min-aspect-ratio:17/9){#qcard{font-size:3.35vh}}
 </style></head>
@@ -963,10 +975,12 @@ body[data-quest=radar] #qtimeline{display:flex;gap:1em;align-items:center;font-s
 <nav id="qnav" class="quest">
  <strong><i aria-hidden="true">☀</i> Weather Quest</strong>
  <button data-page="usa">USA</button><button data-page="local">Local</button><button data-page="radar">Radar</button>
- <button id="qmore" aria-label="More views" aria-expanded="false">☰</button>
+ <button id="qmore" aria-label="Menu" aria-controls="qmenu" aria-expanded="false">☰</button>
  <time id="qclock"></time>
 </nav>
-<div id="qmenu" class="quest" hidden>
+<div id="qshade" aria-hidden="true"></div>
+<div id="qmenu" class="quest" role="dialog" aria-label="Weather Quest menu" aria-hidden="true" inert>
+ <div class="qdrawerhead">☀ Menu<button id="qclose" aria-label="Close menu">×</button></div>
  <button id="qloc">Change location / units</button>
  <button data-page="days">Extended forecast</button><button data-page="storm">Storm center</button>
  <button data-page="history">Almanac</button><button data-page="tv">TV channel</button>
@@ -1966,7 +1980,7 @@ function stayAwake(){if(navigator.wakeLock&&document.visibilityState==='visible'
 document.addEventListener('visibilitychange',stayAwake);document.addEventListener('click',stayAwake);
 
 /* ---------- pick up new versions of this page ---------- */
-var VERSION='7796779fdc7d';
+var VERSION='d24c6d4d197f';
 /* ---------- casting ---------- */
 /* The phone's Cast button starts this page on the TV and sends it the phone's settings. The TV then runs on its own; what
    is changed on the phone while connected changes on the TV too. The id comes from Google's Cast developer console. */
@@ -2068,12 +2082,73 @@ function questChange(){
  if(page==='usa'||page==='scenes')questPage('local');
  lastMarkup='';setTimeout(questDraw,0)
 }
+/* Slide over the content area. The warning banner and primary tabs stay available. */
+var drawerOpen=false;
+function setDrawer(open){
+ var panel=$('qmenu'),toggle=$('qmore');
+ panel.style.transform='';$('qshade').style.opacity='';
+ document.body.classList.remove('dragMenu');
+ document.body.classList.toggle('showMenu',open);
+ toggle.setAttribute('aria-expanded',String(open));
+ if(!open&&panel.contains(document.activeElement))toggle.focus();
+ panel.setAttribute('aria-hidden',String(!open));
+ panel.toggleAttribute('inert',!open);
+ if(open&&!drawerOpen){panel.scrollTop=0;$('qclose').focus({preventScroll:true})}
+ drawerOpen=open
+}
+function drawerKeys(e){
+ var buttons=$('qmenu').querySelectorAll('button'),i=Array.prototype.indexOf.call(buttons,e.target);
+ if(e.key==='Escape'||e.key==='ArrowRight'){setDrawer(false);e.preventDefault()}
+ else if(e.key==='Tab'||e.key==='ArrowUp'||e.key==='ArrowDown'){
+  var back=e.key==='ArrowUp'||(e.key==='Tab'&&e.shiftKey);
+  buttons[(i+(back?-1:1)+buttons.length)%buttons.length].focus();e.preventDefault()
+ }
+ return true
+}
+function installDrawer(){
+ var panel=$('qmenu'),shade=$('qshade'),drag=null;
+ $('qmore').onclick=function(){setDrawer(!drawerOpen)};
+ $('qclose').onclick=shade.onclick=function(){setDrawer(false)};
+ function end(cancel){
+  if(!drag)return;
+  var d=drag;drag=null;
+  if(!d.moved)return;
+  var commit=!cancel&&Math.abs(d.dx)>Math.min(90,d.width*.28);
+  setDrawer(commit?!d.open:d.open)
+ }
+ document.addEventListener('touchstart',function(e){
+  end(true);
+  if(retired||page==='tv'||dialog()||e.touches.length!==1)return;
+  var t=e.touches[0];
+  if(drawerOpen){
+   if(!panel.contains(e.target)&&e.target!==shade)return
+  }else if(t.clientX<innerWidth-38||t.clientY<panel.getBoundingClientRect().top||
+   e.target.closest('button,input,select,a,#qhours,.radar,.setup'))return;
+  drag={x:t.clientX,y:t.clientY,width:panel.offsetWidth,open:drawerOpen,dx:0}
+ },{passive:true});
+ document.addEventListener('touchmove',function(e){
+  if(!drag)return;
+  if(e.touches.length!==1||!e.cancelable||drag.open!==drawerOpen){end(true);return}
+  var t=e.touches[0],dx=t.clientX-drag.x,dy=t.clientY-drag.y;
+  if(!drag.moved){
+   if(Math.max(Math.abs(dx),Math.abs(dy))<7)return;
+   if(Math.abs(dx)<=Math.abs(dy)||(drag.open?dx<0:dx>0)){drag=null;return}
+   drag.moved=true;document.body.classList.add('dragMenu')
+  }
+  e.preventDefault();
+  var x=Math.max(0,Math.min(drag.width,(drag.open?0:drag.width)+dx));
+  drag.dx=x-(drag.open?0:drag.width);
+  panel.style.transform='translateX('+x+'px)';shade.style.opacity=1-x/drag.width
+ },{passive:false});
+ document.addEventListener('touchend',function(){end(false)});
+ document.addEventListener('touchcancel',function(){end(true)})
+}
 function questPage(p){
  if(['local','usa','days','storm','history','tv','radar','scenes'].indexOf(p)<0)p='local';
  if(RECEIVER)p='tv';
  var adjust=(page==='radar')!==(p==='radar');
  page=p;document.body.dataset.quest=p;
- $('qmenu').hidden=true;$('qmore').setAttribute('aria-expanded','false');
+ if(drawerOpen)setDrawer(false);
  $('qnav').hidden=p==='tv';$('qreturn').hidden=p!=='tv'||RECEIVER;
  $('qview').hidden=p==='tv'||p==='radar';$('qcontrols').hidden=p!=='radar';
  if(p!=='radar')player.pauseQuest(false);
@@ -2083,10 +2158,11 @@ function questPage(p){
  questDraw()
 }
 function questKey(e){
+ if(drawerOpen)return drawerKeys(e);
  if(e.target===$('qsample'))return true;
  if(!questReady||dialog()||page==='tv')return false;
  if(e.target===$('qscrub'))return true;
- if(e.key==='Escape'){if(!$('qmenu').hidden)$('qmore').click();else questPage('local');return true}
+ if(e.key==='Escape'){questPage('local');return true}
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
   var views=['usa','local','radar','days','storm','history'];
   questPage(views[(views.indexOf(page)+(e.key==='ArrowLeft'?5:1))%6]);e.preventDefault();return true}
@@ -2100,9 +2176,9 @@ function questStart(){
   else if(b&&b.dataset.town!=null){
    var t=towns[+b.dataset.town];go({name:t[0],lat:t[1],lon:t[2],country:'US'},true)
   }else if(b&&b.hasAttribute('data-locate'))openSetup();
-  if(b!==$('qmore')){$('qmenu').hidden=true;$('qmore').setAttribute('aria-expanded','false')}
+  if(drawerOpen&&b&&b!==$('qmore'))setDrawer(false)
  });
- $('qmore').onclick=function(){$('qmenu').hidden=!$('qmenu').hidden;this.setAttribute('aria-expanded',String(!$('qmenu').hidden))};
+ installDrawer();
  $('qloc').onclick=openSetup;$('qfull').onclick=function(){$('full').click()};
  $('qplus').onclick=function(){setZoom(zoom+1)};$('qminus').onclick=function(){setZoom(zoom-1)};
  $('qtemps').onclick=function(){questTemps=!questTemps;if(questTemps&&!countyOn){countyOn=true;loadCountyTemps()}drawCities();questDraw()};

@@ -1,10 +1,12 @@
 <nav id="qnav" class="quest">
  <strong><i aria-hidden="true">☀</i> Weather Quest</strong>
  <button data-page="usa">USA</button><button data-page="local">Local</button><button data-page="radar">Radar</button>
- <button id="qmore" aria-label="More views" aria-expanded="false">☰</button>
+ <button id="qmore" aria-label="Menu" aria-controls="qmenu" aria-expanded="false">☰</button>
  <time id="qclock"></time>
 </nav>
-<div id="qmenu" class="quest" hidden>
+<div id="qshade" aria-hidden="true"></div>
+<div id="qmenu" class="quest" role="dialog" aria-label="Weather Quest menu" aria-hidden="true" inert>
+ <div class="qdrawerhead">☀ Menu<button id="qclose" aria-label="Close menu">×</button></div>
  <button id="qloc">Change location / units</button>
  <button data-page="days">Extended forecast</button><button data-page="storm">Storm center</button>
  <button data-page="history">Almanac</button><button data-page="tv">TV channel</button>

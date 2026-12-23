@@ -12,12 +12,73 @@ function questChange(){
  if(page==='usa'||page==='scenes')questPage('local');
  lastMarkup='';setTimeout(questDraw,0)
 }
+/* Slide over the content area. The warning banner and primary tabs stay available. */
+var drawerOpen=false;
+function setDrawer(open){
+ var panel=$('qmenu'),toggle=$('qmore');
+ panel.style.transform='';$('qshade').style.opacity='';
+ document.body.classList.remove('dragMenu');
+ document.body.classList.toggle('showMenu',open);
+ toggle.setAttribute('aria-expanded',String(open));
+ if(!open&&panel.contains(document.activeElement))toggle.focus();
+ panel.setAttribute('aria-hidden',String(!open));
+ panel.toggleAttribute('inert',!open);
+ if(open&&!drawerOpen){panel.scrollTop=0;$('qclose').focus({preventScroll:true})}
+ drawerOpen=open
+}
+function drawerKeys(e){
+ var buttons=$('qmenu').querySelectorAll('button'),i=Array.prototype.indexOf.call(buttons,e.target);
+ if(e.key==='Escape'||e.key==='ArrowRight'){setDrawer(false);e.preventDefault()}
+ else if(e.key==='Tab'||e.key==='ArrowUp'||e.key==='ArrowDown'){
+  var back=e.key==='ArrowUp'||(e.key==='Tab'&&e.shiftKey);
+  buttons[(i+(back?-1:1)+buttons.length)%buttons.length].focus();e.preventDefault()
+ }
+ return true
+}
+function installDrawer(){
+ var panel=$('qmenu'),shade=$('qshade'),drag=null;
+ $('qmore').onclick=function(){setDrawer(!drawerOpen)};
+ $('qclose').onclick=shade.onclick=function(){setDrawer(false)};
+ function end(cancel){
+  if(!drag)return;
+  var d=drag;drag=null;
+  if(!d.moved)return;
+  var commit=!cancel&&Math.abs(d.dx)>Math.min(90,d.width*.28);
+  setDrawer(commit?!d.open:d.open)
+ }
+ document.addEventListener('touchstart',function(e){
+  end(true);
+  if(retired||page==='tv'||dialog()||e.touches.length!==1)return;
+  var t=e.touches[0];
+  if(drawerOpen){
+   if(!panel.contains(e.target)&&e.target!==shade)return
+  }else if(t.clientX<innerWidth-38||t.clientY<panel.getBoundingClientRect().top||
+   e.target.closest('button,input,select,a,#qhours,.radar,.setup'))return;
+  drag={x:t.clientX,y:t.clientY,width:panel.offsetWidth,open:drawerOpen,dx:0}
+ },{passive:true});
+ document.addEventListener('touchmove',function(e){
+  if(!drag)return;
+  if(e.touches.length!==1||!e.cancelable||drag.open!==drawerOpen){end(true);return}
+  var t=e.touches[0],dx=t.clientX-drag.x,dy=t.clientY-drag.y;
+  if(!drag.moved){
+   if(Math.max(Math.abs(dx),Math.abs(dy))<7)return;
+   if(Math.abs(dx)<=Math.abs(dy)||(drag.open?dx<0:dx>0)){drag=null;return}
+   drag.moved=true;document.body.classList.add('dragMenu')
+  }
+  e.preventDefault();
+  var x=Math.max(0,Math.min(drag.width,(drag.open?0:drag.width)+dx));
+  drag.dx=x-(drag.open?0:drag.width);
+  panel.style.transform='translateX('+x+'px)';shade.style.opacity=1-x/drag.width
+ },{passive:false});
+ document.addEventListener('touchend',function(){end(false)});
+ document.addEventListener('touchcancel',function(){end(true)})
+}
 function questPage(p){
  if(['local','usa','days','storm','history','tv','radar','scenes'].indexOf(p)<0)p='local';
  if(RECEIVER)p='tv';
  var adjust=(page==='radar')!==(p==='radar');
  page=p;document.body.dataset.quest=p;
- $('qmenu').hidden=true;$('qmore').setAttribute('aria-expanded','false');
+ if(drawerOpen)setDrawer(false);
  $('qnav').hidden=p==='tv';$('qreturn').hidden=p!=='tv'||RECEIVER;
  $('qview').hidden=p==='tv'||p==='radar';$('qcontrols').hidden=p!=='radar';
  if(p!=='radar')player.pauseQuest(false);
@@ -27,10 +88,11 @@ function questPage(p){
  questDraw()
 }
 function questKey(e){
+ if(drawerOpen)return drawerKeys(e);
  if(e.target===$('qsample'))return true;
  if(!questReady||dialog()||page==='tv')return false;
  if(e.target===$('qscrub'))return true;
- if(e.key==='Escape'){if(!$('qmenu').hidden)$('qmore').click();else questPage('local');return true}
+ if(e.key==='Escape'){questPage('local');return true}
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
   var views=['usa','local','radar','days','storm','history'];
   questPage(views[(views.indexOf(page)+(e.key==='ArrowLeft'?5:1))%6]);e.preventDefault();return true}
@@ -44,9 +106,9 @@ function questStart(){
   else if(b&&b.dataset.town!=null){
    var t=towns[+b.dataset.town];go({name:t[0],lat:t[1],lon:t[2],country:'US'},true)
   }else if(b&&b.hasAttribute('data-locate'))openSetup();
-  if(b!==$('qmore')){$('qmenu').hidden=true;$('qmore').setAttribute('aria-expanded','false')}
+  if(drawerOpen&&b&&b!==$('qmore'))setDrawer(false)
  });
- $('qmore').onclick=function(){$('qmenu').hidden=!$('qmenu').hidden;this.setAttribute('aria-expanded',String(!$('qmenu').hidden))};
+ installDrawer();
  $('qloc').onclick=openSetup;$('qfull').onclick=function(){$('full').click()};
  $('qplus').onclick=function(){setZoom(zoom+1)};$('qminus').onclick=function(){setZoom(zoom-1)};
  $('qtemps').onclick=function(){questTemps=!questTemps;if(questTemps&&!countyOn){countyOn=true;loadCountyTemps()}drawCities();questDraw()};
