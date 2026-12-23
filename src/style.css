@@ -129,6 +129,7 @@ body.idle .tools{opacity:0}body.idle .tools:focus-within{opacity:1}
 /* Wider than 16:9, such as a phone held sideways: the whole TV picture, sized by height. */
 @media (min-aspect-ratio:16/9){html{font-size:1.4815vh}}
 @media (orientation:portrait){
+ .tools{flex-wrap:wrap;justify-content:flex-end;left:1rem}.tools button{margin-bottom:.5rem}
  html{font-size:1.72vw}
  .homebox{display:none}
  .place{left:0;right:0;top:0;width:auto;border-radius:0}
@@ -145,3 +146,4 @@ body.idle .tools{opacity:0}body.idle .tools:focus-within{opacity:1}
 .screen.on{opacity:1;pointer-events:auto}
 .shell>*{display:none!important}.shell>.screen{display:block!important}
 .tip{position:absolute;z-index:8;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--amber);color:var(--ink);font-size:2.2rem;font-weight:600;padding:1rem 1.8rem;border-radius:.4rem;text-align:center}
+.receiver .tools,.receiver .hint{display:none}.receiver{cursor:none}

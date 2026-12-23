@@ -30,6 +30,14 @@ Upright, the page is laid out for reading. Sideways, it shows the full TV pictur
 a TV. **TV view** goes full screen and turns it for you where the phone allows it. "Add to Home screen" installs it
 with its own icon (`app.webmanifest`).
 
+## Casting
+
+**Cast to TV** appears on Android phones and in desktop Chrome when a Chromecast or Google TV is on the same Wi-Fi. The TV
+runs the page itself; the phone sends its location, units and ticker choices. It needs an application id from the
+[Google Cast developer console](https://cast.google.com/publish): add a Custom Receiver with the URL
+`https://jordanclark1985.github.io/weather-channel/?cast=1`, then set `CAST_ID` in `src/app.js` and rebuild. Until the
+app is published there, it only works on TVs registered in the console. iPhone browsers cannot cast.
+
 ## Ticker
 
 The **Ticker** button chooses what scrolls along the bottom and adds your own messages, which stay on that screen.

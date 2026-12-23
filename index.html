@@ -800,6 +800,7 @@ body.idle .tools{opacity:0}body.idle .tools:focus-within{opacity:1}
 /* Wider than 16:9, such as a phone held sideways: the whole TV picture, sized by height. */
 @media (min-aspect-ratio:16/9){html{font-size:1.4815vh}}
 @media (orientation:portrait){
+ .tools{flex-wrap:wrap;justify-content:flex-end;left:1rem}.tools button{margin-bottom:.5rem}
  html{font-size:1.72vw}
  .homebox{display:none}
  .place{left:0;right:0;top:0;width:auto;border-radius:0}
@@ -816,6 +817,7 @@ body.idle .tools{opacity:0}body.idle .tools:focus-within{opacity:1}
 .screen.on{opacity:1;pointer-events:auto}
 .shell>*{display:none!important}.shell>.screen{display:block!important}
 .tip{position:absolute;z-index:8;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--amber);color:var(--ink);font-size:2.2rem;font-weight:600;padding:1rem 1.8rem;border-radius:.4rem;text-align:center}
+.receiver .tools,.receiver .hint{display:none}.receiver{cursor:none}
 </style></head>
 <body>
 <div id="map" aria-label="Live radar map"></div>
@@ -824,7 +826,7 @@ body.idle .tools{opacity:0}body.idle .tools:focus-within{opacity:1}
 <section class="panel"><div class="seg" id="seg"></div><div class="pips" id="pips"></div></section>
 <div class="tools">
  <button id="zout" aria-label="Zoom radar out">−</button><button id="zin" aria-label="Zoom radar in">+</button>
- <button id="mbtn" hidden>Music off</button><button id="full">Full screen</button><button id="cbtn">Hide temps</button><button id="tbtn">Ticker</button><button id="open">Location</button></div>
+ <button id="cast" hidden>Cast to TV</button><button id="mbtn" hidden>Music off</button><button id="full">Full screen</button><button id="cbtn">Hide temps</button><button id="tbtn">Ticker</button><button id="open">Location</button></div>
 <audio id="audio" autoplay preload="auto"></audio>
 <p class="hint" id="hint" role="status" hidden>Press any button for music</p>
 <div class="key" id="key" hidden><b>County temps <span id="ktime"></span></b><span class="up"></span><span class="down"></span>Past 3 hours</div>
@@ -1160,6 +1162,8 @@ var store={get:function(k){try{return JSON.parse(localStorage.getItem('wx.'+k))}
  set:function(k,v){try{localStorage.setItem('wx.'+k,JSON.stringify(v))}catch(e){}}};
 /* An update builds the new screen in a frame behind this one (see "seamless updates" below). */
 var FRAME=params.get('frame')!==null&&window.parent!==window&&!!window.parent.wxShell,shown=!FRAME,retired=false;
+/* On a TV, Google Cast opens this same page with ?cast=1. */
+var RECEIVER=params.get('cast')!==null||FRAME&&!!window.parent.wxReceiver;
 var place=null, wx=null, wxAt=0, wxFail=false, alerts=[], alertState='none', cityTemps=[], epoch=0;
 var metric=false, zoom=8;
 
@@ -1700,6 +1704,7 @@ function go(p,remember){
  if(remember)store.set('place',p);
  var u=params.get('units')||store.get('units');metric=u?u==='metric':!inUS(p);
  $('name').textContent=p.name;$('setup').hidden=true;
+ castSync();
  clearRadar();aim();renderSegment();drawStrip();drawHome();buildTicker();loadWeather();loadCityTemps();loadText();loadAlerts();loadRadar();tick()}
 
 /* ---------- setup ---------- */
@@ -1708,9 +1713,9 @@ function openTicker(){drawTicker();$('tickbox').hidden=false;$('kinds').firstChi
 function drawTicker(){
  var k=$('kinds');k.innerHTML='';
  KINDS.forEach(function(x){var on=ticks(x[0]),b=el('button',on?'on':'');b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-checked',on);b.appendChild(el('span','',x[1]));b.appendChild(el('i','',on?'On':'Off'));
-  b.onclick=function(){on=!on;offKinds=offKinds.filter(function(o){return o!==x[0]});if(!on)offKinds.push(x[0]);store.set('tickerOff',offKinds);b.className=on?'on':'';b.setAttribute('aria-checked',on);b.lastChild.textContent=on?'On':'Off';if(on)loadNews();buildTicker()};k.appendChild(b)});
+  b.onclick=function(){on=!on;offKinds=offKinds.filter(function(o){return o!==x[0]});if(!on)offKinds.push(x[0]);store.set('tickerOff',offKinds);castSync();b.className=on?'on':'';b.setAttribute('aria-checked',on);b.lastChild.textContent=on?'On':'Off';if(on)loadNews();buildTicker()};k.appendChild(b)});
  var o=$('own');o.innerHTML='';
- ownLines.forEach(function(t,i){var r=el('div'),b=el('button','','Remove');r.appendChild(el('span','',t));b.type='button';b.setAttribute('aria-label','Remove: '+t);b.onclick=function(){ownLines.splice(i,1);store.set('ownLines',ownLines);buildTicker();drawTicker();$('line').focus()};r.appendChild(b);o.appendChild(r)})}
+ ownLines.forEach(function(t,i){var r=el('div'),b=el('button','','Remove');r.appendChild(el('span','',t));b.type='button';b.setAttribute('aria-label','Remove: '+t);b.onclick=function(){ownLines.splice(i,1);store.set('ownLines',ownLines);castSync();buildTicker();drawTicker();$('line').focus()};r.appendChild(b);o.appendChild(r)})}
 function dialog(){return!$('setup').hidden?$('setup'):!$('tickbox').hidden?$('tickbox'):null}
 function openSetup(){$('unit').textContent=metric?'Switch to °F':'Switch to °C';$('close').hidden=!place;$('unit').hidden=!place;$('setup').hidden=false;$('q').focus()}
 function search(q){return getJSON('https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name='+encodeURIComponent(q.split(',')[0].trim())).then(function(j){
@@ -1737,8 +1742,8 @@ if(!navigator.geolocation||!window.isSecureContext)$('geo').hidden=true;
 $('unit').onclick=function(){store.set('units',metric?'imperial':'metric');params.delete('units');go(place,false)};
 $('close').onclick=function(){$('setup').hidden=true};
 $('open').onclick=openSetup;
-$('tbtn').onclick=openTicker;$('cbtn').onclick=function(){countyOn=!countyOn;store.set('counties',countyOn);if(countyOn)loadCountyTemps();drawCities()};$('tclose').onclick=function(){$('tickbox').hidden=true};
-$('lineform').addEventListener('submit',function(e){e.preventDefault();var t=$('line').value.trim();if(!t)return;ownLines.push(t.slice(0,160));ownLines=ownLines.slice(-10);store.set('ownLines',ownLines);$('line').value='';buildTicker();drawTicker()});
+$('tbtn').onclick=openTicker;$('cbtn').onclick=function(){countyOn=!countyOn;store.set('counties',countyOn);castSync();if(countyOn)loadCountyTemps();drawCities()};$('tclose').onclick=function(){$('tickbox').hidden=true};
+$('lineform').addEventListener('submit',function(e){e.preventDefault();var t=$('line').value.trim();if(!t)return;ownLines.push(t.slice(0,160));ownLines=ownLines.slice(-10);store.set('ownLines',ownLines);castSync();$('line').value='';buildTicker();drawTicker()});
 /* Upright phones get "TV view": full screen and turned sideways, ready to mirror to a TV. */
 var tipT;function tip(t){$('tip').textContent=t;$('tip').hidden=false;clearTimeout(tipT);tipT=setTimeout(function(){$('tip').hidden=true},6000)}
 function upright(){return window.innerHeight>window.innerWidth}
@@ -1752,13 +1757,13 @@ $('full').onclick=function(){
 /* ---------- music: the songs in this repository's music folder, nothing on screen ---------- */
 var SONGS='https://api.github.com/repos/jordanclark1985/weather-channel/contents/music',audio=$('audio'),songs=store.get('songs')||[],song=null,musicOn=store.get('music')!=='off',soundBlocked=false,misses=0,hintT,missT;
 function musicButton(){$('mbtn').hidden=!songs.length;$('mbtn').textContent=musicOn?'Music off':'Music on'}
-function soundHint(on){soundBlocked=on;clearTimeout(hintT);$('hint').hidden=!on;if(on)hintT=setTimeout(function(){$('hint').hidden=true},30000)}
+function soundHint(on){soundBlocked=on;clearTimeout(hintT);$('hint').hidden=!on||RECEIVER;if(on)hintT=setTimeout(function(){$('hint').hidden=true},30000)}
 function playSong(url,at){
  if(!musicOn||!songs.length)return;clearTimeout(missT);
  song=songs.indexOf(url)<0?songs[0]:url;audio.src=song;
  if(at>0)audio.addEventListener('loadedmetadata',function f(){audio.removeEventListener('loadedmetadata',f);if(at<audio.duration-5)audio.currentTime=at});
  startSound()}
-function startSound(){if(!shown)return;var p=audio.play();if(p&&p.then)p.then(function(){soundHint(false)},function(e){if(e&&e.name==='NotAllowedError')soundHint(true)})}
+function startSound(){if(!shown||casting())return;var p=audio.play();if(p&&p.then)p.then(function(){soundHint(false)},function(e){if(e&&e.name==='NotAllowedError')soundHint(true)})}
 function nextSong(){playSong(songs[(songs.indexOf(song)+1)%songs.length],0)}
 audio.addEventListener('ended',nextSong);
 audio.addEventListener('playing',function(){misses=0});
@@ -1771,7 +1776,7 @@ function loadSongs(){
   store.set('songs',songs);musicButton();
   if(!songs.length){audio.pause();song=null}else if(!song||songs.indexOf(song)<0){var w=store.get('musicAt')||{};playSong(w.song,w.at)}
  }).catch(function(){})}
-function setMusic(on){musicOn=on;store.set('music',on?'on':'off');musicButton();soundHint(false);clearTimeout(missT);if(on){if(song)startSound();else playSong()}else audio.pause()}
+function setMusic(on){musicOn=on;store.set('music',on?'on':'off');musicButton();castSync();soundHint(false);clearTimeout(missT);if(on){if(song)startSound();else playSong()}else audio.pause()}
 function keepPlace(){if(song&&!audio.paused)store.set('musicAt',{song:song,at:audio.currentTime})}
 setInterval(keepPlace,5000);window.addEventListener('pagehide',keepPlace);
 /* Browsers block sound until something on the page has been pressed: the first press of anything starts it. */
@@ -1802,18 +1807,64 @@ function stayAwake(){if(navigator.wakeLock&&document.visibilityState==='visible'
 document.addEventListener('visibilitychange',stayAwake);document.addEventListener('click',stayAwake);
 
 /* ---------- pick up new versions of this page ---------- */
-var VERSION='1e9bbb7137f3';
+var VERSION='3c23c3462a2d';
+/* ---------- casting ---------- */
+/* The phone's Cast button starts this page on the TV and sends it the phone's settings. The TV then runs on its own; what
+   is changed on the phone while connected changes on the TV too. The id comes from Google's Cast developer console. */
+var CAST_ID='',CAST_NS='urn:x-cast:weather.channel',HOST=FRAME?window.parent:window;
+function casting(){return !!(HOST.wxCast&&HOST.wxCast.on())}
+function settings(){return{place:place,units:metric?'metric':'imperial',tickerOff:offKinds,ownLines:ownLines,counties:countyOn,music:musicOn}}
+function castSync(){if(shown&&!retired&&place&&casting())HOST.wxCast.send(settings())}
+/* Settings arriving on the TV. */
+function applySettings(d){
+ if(!d||typeof d!=='object')return;var p=d.place,moved=false,m=metric;
+ if(Array.isArray(d.tickerOff)){offKinds=d.tickerOff.filter(function(k){return typeof k==='string'});store.set('tickerOff',offKinds)}
+ if(Array.isArray(d.ownLines)){ownLines=d.ownLines.filter(function(t){return typeof t==='string'}).map(function(t){return t.slice(0,160)}).slice(-10);store.set('ownLines',ownLines)}
+ if(typeof d.counties==='boolean'&&d.counties!==countyOn){countyOn=d.counties;store.set('counties',countyOn);if(place)drawCities()}
+ if(d.units==='metric'||d.units==='imperial'){store.set('units',d.units);m=d.units==='metric'}
+ if(p&&isFinite(p.lat)&&isFinite(p.lon)&&Math.abs(p.lat)<=85&&Math.abs(p.lon)<=180){
+  moved=!place||place.lat!==+p.lat||place.lon!==+p.lon||m!==metric;p={name:String(p.name||'Your area').slice(0,60),lat:+p.lat,lon:+p.lon,country:p.country,region:p.region}}
+ if(moved&&p)go(p,true);else if(place)buildTicker();
+ if(typeof d.music==='boolean'&&d.music!==musicOn)setMusic(d.music)}
+function castButton(state){$('cast').hidden=RECEIVER||!state||state==='NO_DEVICES_AVAILABLE';$('cast').textContent=state==='CONNECTED'?'Stop casting':state==='CONNECTING'?'Connecting':'Cast to TV'}
+/* Called on the visible screen whenever the connection changes. */
+function castChanged(state,note){castButton(state);if(note)tip(note);if(state==='CONNECTED'){audio.pause();soundHint(false);castSync()}else if(state==='NOT_CONNECTED'&&musicOn&&song&&audio.paused&&!RECEIVER)startSound()}
+$('cast').onclick=function(e){e.stopPropagation();if(HOST.wxCast)HOST.wxCast.toggle()};
+if(RECEIVER)document.body.classList.add('receiver');
+function addScript(u){var n=document.createElement('script');n.src=u;document.head.appendChild(n);return n}
+if(!FRAME&&RECEIVER){
+ window.wxReceiver=true;
+ addScript('https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js').onload=function(){
+  var F=window.cast.framework,x=F.CastReceiverContext.getInstance(),o=new F.CastReceiverOptions();
+  o.disableIdleTimeout=true;o.skipPlayersLoad=true;o.customNamespaces={};o.customNamespaces[CAST_NS]=F.system.MessageType.JSON;
+  x.addCustomMessageListener(CAST_NS,function(e){screen.app.apply(e.data)});x.start(o)}}
+else if(!FRAME&&CAST_ID){
+ (function(){
+  var ctx=null,state='',session=function(){return ctx&&ctx.getCurrentSession()};
+  window.wxCast={
+   on:function(){return state==='CONNECTED'},state:function(){return state},
+   send:function(d){var s=session();if(s)s.sendMessage(CAST_NS,d).catch(function(){})},
+   toggle:function(){
+    if(session())return ctx.endCurrentSession(true);
+    ctx.requestSession().catch(function(e){if(e!=='cancel')screen.app.cast(state,'Could not reach the TV. Check that it is on the same Wi-Fi.')})}};
+  window.__onGCastApiAvailable=function(ok){
+   if(!ok)return;var F=window.cast.framework;ctx=F.CastContext.getInstance();
+   ctx.setOptions({receiverApplicationId:CAST_ID,autoJoinPolicy:window.chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
+   var changed=function(){var s=ctx.getCastState();if(s===state)return;state=s;screen.app.cast(s)};
+   ctx.addEventListener(F.CastContextEventType.CAST_STATE_CHANGED,changed);changed()};
+  addScript('https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1')})()}
+
 /* ---------- seamless updates ---------- */
 /* New versions, and a fresh start once a day for the TV's memory, load out of sight. Once the new screen has its radar,
    weather and temperatures it takes over the ticker, panel and radar position, and fades in. The page itself never reloads,
    so full screen and sound survive. */
-window.wxApp={version:VERSION,busy:function(){return !!dialog()},zoom:function(){return zoom},
+window.wxApp={version:VERSION,apply:applySettings,cast:castChanged,busy:function(){return !!dialog()},zoom:function(){return zoom},
  state:function(){return{run:$('run').innerHTML,tx:tx,ticker:$('ticker').className,tag:$('tag').textContent,seg:segments[segIndex].title,segAt:segAt,radar:player.state()}},
  quiet:function(){keepPlace();shown=false;audio.pause()},
  adopt:function(s){
   $('run').innerHTML=s.run;$('ticker').className=s.ticker;$('tag').textContent=s.tag;tw=$('run').offsetWidth;tx=s.tx;tickerDirty=true;
   segments.forEach(function(x,i){if(x.title===s.seg)segIndex=i});renderSegment();$('seg').classList.remove('enter');segAt=s.segAt;
-  player.adopt(s.radar);shown=true;musicOn=store.get('music')!=='off';musicButton();var w=store.get('musicAt')||{};playSong(w.song,w.at)},
+  player.adopt(s.radar);shown=true;if(HOST.wxCast)castButton(HOST.wxCast.state());musicOn=store.get('music')!=='off';musicButton();var w=store.get('musicAt')||{};playSong(w.song,w.at)},
  retire:function(){retired=true;musicOn=false;epoch++;place=null;wx=null;hist={};temps=[];news={};player.stop();audio.removeAttribute('src');$('run').innerHTML='';document.body.classList.add('shell')}};
 var screen={app:window.wxApp,frame:null,v:VERSION,since:Date.now()},next=null,tries=0;
 function prepare(v){
@@ -1851,6 +1902,7 @@ map.setView([39,-96],5,{animate:false});
 var la=parseFloat(params.get('lat')),lo=parseFloat(params.get('lon')),q=params.get('q'),saved=store.get('place');
 if(isFinite(la)&&isFinite(lo)&&Math.abs(la)<=85&&Math.abs(lo)<=180)go({name:params.get('name')||'Your area',lat:la,lon:lo},true);
 else if(q)search(q).then(function(r){if(r[0])go(r[0]);else{$('q').value=q;openSetup();$('msg').textContent='No match for “'+q+'”.'}},function(){if(saved)go(saved);else{$('q').value=q;openSetup();$('msg').textContent='Search is not answering. Try again in a moment.'}});
+else if(RECEIVER&&!saved)setTimeout(function(){if(!place)go(DEFAULT_PLACE)},6000); /* the phone is about to say where */
 else go(saved||DEFAULT_PLACE);
 tick();setInterval(tick,1000);requestAnimationFrame(function(t){lastT=t;buildTicker();scroll(t)});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(place){aim();loadCityTemps();buildTicker()}});
