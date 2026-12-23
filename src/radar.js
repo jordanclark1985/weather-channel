@@ -84,7 +84,10 @@ var FS='precision highp float;varying vec2 c;uniform sampler2D A,B,F,P;uniform v
 function RadarPlayer(map,pane,onShow){
  var canvas=document.createElement('canvas'),gl=null,ctx=null,U={},tex={},quality=960,self=this;
  canvas.style.cssText='position:absolute;left:0;top:0;opacity:.9;pointer-events:none';map.getPane(pane).appendChild(canvas);
- var pal=paletteBytes(),size={x:1,y:1},seen=1,frames=[],sets={past:[],future:[]},want={past:null,future:null},flows={},ids=0,pos=null,hold=0,fade=1,shownPair='',lastNewest=0,LIVE=10 /* seconds to rest on the live picture */;
+ /* The outgoing picture, kept on its own layer so one view melts into the next instead of blinking. */
+ var ghost=document.createElement('canvas'),gctx=ghost.getContext('2d'),haunt=false,scale=1,drawn=null;
+ ghost.style.cssText='position:absolute;left:0;top:0;opacity:0;pointer-events:none';map.getPane(pane).insertBefore(ghost,canvas);
+ var pal=paletteBytes(),size={x:1,y:1},seen=1,frames=[],sets={past:[],future:[]},want={past:null,future:null},flows={},ids=0,pos=null,hold=0,fade=0,shownPair='',lastNewest=0,LIVE=10 /* seconds to rest on the live picture */;
  this.gradient='linear-gradient(90deg,'+RAMP.slice(1).map(function(r){return'rgb('+r.slice(1,4).join(',')+') '+Math.round((r[0]-9)/66*100)+'%'}).join(',')+')';
 
  /* ---- worker ---- */
@@ -123,6 +126,14 @@ function RadarPlayer(map,pane,onShow){
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,on?fl.nx:1,on?fl.ny:1,0,gl.RGBA,gl.UNSIGNED_BYTE,on?fl.uv:new Uint8Array([128,128,0,255]));gl.uniform1f(U.m,on?fl.scale*fl.share:0)}
   gl.uniform1f(U.t,t);gl.uniform1f(U.vh,seen/size.y);gl.drawArrays(gl.TRIANGLES,0,3)}
 
+ function cross(){
+  if(haunt&&fade<1||!drawn||(!gl&&!ctx))return;
+  draw(drawn[0],drawn[1],drawn[2]);ghost.width=canvas.width;ghost.height=canvas.height;gctx.drawImage(canvas,0,0);
+  ghost.style.width=canvas.style.width;ghost.style.height=canvas.style.height;scale=1;ghost.style.transform='none';place();haunt=true;fade=0;paint()}
+ function place(){var p=map.containerPointToLayerPoint([0,0]);ghost.style.left=p.x+'px';ghost.style.top=p.y+'px'}
+ function paint(){canvas.style.opacity=(.9*Math.min(1,fade/.65)).toFixed(2);ghost.style.opacity=haunt?(.9*Math.min(1,(1-fade)/.65)).toFixed(2):0;if(fade>=1&&haunt)drop()}
+ function drop(){haunt=false;ghost.style.opacity=0;ghost.width=ghost.height=1}
+
  /* ---- motion between neighbouring frames ---- */
  function pairKey(a,b){return a.id+'>'+b.id}
  var shares={};
@@ -153,7 +164,9 @@ function RadarPlayer(map,pane,onShow){
   f.f=s;f.W=W;f.H=H;f.jobs=[];
   for(var y=Math.max(0,Math.floor(oy/ts));y<=Math.min(n-1,Math.floor((oy+H-1)/ts));y++)for(var x=Math.floor(ox/ts);x<=Math.floor((ox+W-1)/ts);x++)
    f.jobs.push({f:f,x:Math.round(x*ts-ox),y:Math.round(y*ts-oy),ts:ts,url:f.url.replace('{z}',tz).replace('{x}',(x%n+n)%n).replace('{y}',y)});
-  f.left=f.jobs.length;queue=queue.concat(f.jobs);pump()}
+  f.left=f.jobs.length;
+  /* Live scans go ahead of the long forecast. */
+  if(f.future)queue=queue.concat(f.jobs);else{var i=0;while(i<queue.length&&!queue[i].f.future)i++;queue=queue.slice(0,i).concat(f.jobs,queue.slice(i))}pump()}
  function assemble(f){
   var good=f.jobs.filter(function(j){return j.im});
   if(f.gone||good.length<f.jobs.length/2){f.bad=true;f.jobs=null;return settle(f)}
@@ -175,7 +188,7 @@ function RadarPlayer(map,pane,onShow){
   var newest=sets.past.length?sets.past[sets.past.length-1].time:0;
   frames=sets.past.concat(sets.future.filter(function(f){return f.time>Math.max(newest,Date.now()/1000)}));
   /* Start on the live picture, and go straight back to it whenever a newer scan arrives. */
-  if(newest&&(pos===null||newest>lastNewest)){if(pos!==null)fade=0;pos=newest;hold=LIVE}
+  if(newest&&(pos===null||newest>lastNewest)){if(pos!==null)cross();pos=newest;hold=LIVE}
   lastNewest=newest;
   if(complete)askFlows()}
  /* kind: past or future. Frames already loaded are kept, so a refresh only fetches what is new. */
@@ -188,13 +201,21 @@ function RadarPlayer(map,pane,onShow){
   var fresh=items.filter(function(f){return !f.ok});if(!fresh.length)return settle(items[0]);
   (kind==='past'?fresh.slice().reverse():fresh).forEach(load)};
  this.has=function(kind){return sets[kind].length>0};
- this.clear=function(){queue=[];['past','future'].forEach(function(k){sets[k].concat(want[k]?want[k].list:[]).forEach(discard);sets[k]=[];want[k]=null});frames=[];flows={};shares={};pos=null;shownPair='';
+ this.clear=function(){queue=[];['past','future'].forEach(function(k){sets[k].concat(want[k]?want[k].list:[]).forEach(discard);sets[k]=[];want[k]=null});frames=[];flows={};shares={};pos=null;drawn=null;shownPair='';
   if(gl){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}else if(ctx)ctx.clearRect(0,0,canvas.width,canvas.height)};
+ /* Zooming: keep the current picture up, stretched around a point, until the new one has loaded. */
+ this.zoomed=function(by,x,y){
+  cross();if(!haunt)return;fade=0;scale*=by;ghost.style.transformOrigin=x+'px '+y+'px';ghost.style.transform='scale('+scale+')';paint()};
+ this.drop=function(){if(haunt)drop()};
+ this.isReady=function(){return !!sets.pastReady&&!want.past&&!want.future&&sets.past.length>0};
+ this.state=function(){return{pos:pos,hold:hold}};
+ this.adopt=function(s){if(s.pos!==null&&frames.length&&s.pos>=frames[0].time&&s.pos<=frames[frames.length-1].time){pos=s.pos;hold=s.hold;fade=1;paint()}};
+ this.stop=function(){stopped=true;this.clear();drop();var x=gl&&gl.getExtension('WEBGL_lose_context');if(x)x.loseContext();if(w)w.terminate()};
  /* bottom: where the forecast strip starts. The canvas stops there because browsers can clip it wrongly behind solid boxes. */
  this.resize=function(bottom){
   if(bottom)this.bottom=bottom;
   var s=map.getSize(),w=Math.min(quality,s.x);size={x:Math.max(1,s.x),y:Math.max(1,s.y)};seen=Math.min(size.y,Math.ceil(this.bottom||size.y));canvas.width=Math.max(1,Math.round(w));canvas.height=Math.max(1,Math.round(w*seen/size.x));
-  canvas.style.width=size.x+'px';canvas.style.height=seen+'px';L.DomUtil.setPosition(canvas,map.containerPointToLayerPoint([0,0]));
+  canvas.style.width=size.x+'px';canvas.style.height=seen+'px';L.DomUtil.setPosition(canvas,map.containerPointToLayerPoint([0,0]));place();
   this.kmWide=size.x*156.543*Math.cos(map.getCenter().lat*Math.PI/180)/Math.pow(2,map.getZoom());if(gl)gl.viewport(0,0,canvas.width,canvas.height);shownPair=''};
 
  /* ---- playback: seconds of weather shown per second of screen time ---- */
@@ -202,9 +223,9 @@ function RadarPlayer(map,pane,onShow){
  function span(){ /* seconds of playback for the progress bar */
   var a=frames[0].time,z=frames[frames.length-1].time,n=sets.past.length?sets.past[sets.past.length-1].time:a,s=(n-a)/450,m=Math.min(z,n+64800);
   var at=function(t){return t<=n?(t-a)/450:t<=m?s+(t-n)/3600:s+(m-n)/3600+(t-m)/7200};return{now:at(n)/(at(z)||1),pos:at(pos)/(at(z)||1)}}
- var lastT=0,slow=0;
+ var lastT=0,slow=0,stopped=false;
  function loop(ts){
-  requestAnimationFrame(loop);
+  if(stopped)return;requestAnimationFrame(loop);
   if(ts-lastT<30)return;var real=ts-lastT,dt=Math.min(.12,real/1000);lastT=ts;
   if(!frames.length||pos===null||(!gl&&!ctx))return;
   /* On a weak TV, draw fewer pixels rather than stutter. */
@@ -213,11 +234,11 @@ function RadarPlayer(map,pane,onShow){
   if(pos<first)pos=first;
   if(want.past&&!sets.pastReady){pos=newest}
   else if(hold>0)hold-=dt;
-  else if(pos>=last){pos=first;hold=.4;fade=0}
+  else if(pos>=last){cross();pos=first;hold=.6}
   else{var was=pos;pos=Math.min(last,pos+rate(pos,newest)*dt);if(was<newest&&pos>=newest){pos=newest;hold=LIVE}else if(pos>=last)hold=2}
-  if(fade<1)fade=Math.min(1,fade+dt*2.5);canvas.style.opacity=(.9*fade).toFixed(2);
+  if(fade<1){fade=Math.min(1,fade+dt/1.1);paint()}
   var i=0;while(i<frames.length-2&&frames[i+1].time<=pos)i++;
-  var a=frames[i],b=frames[i+1]||a;draw(a,b,b===a?0:Math.max(0,Math.min(1,(pos-a.time)/(b.time-a.time))));
+  var a=frames[i],b=frames[i+1]||a;drawn=[a,b,b===a?0:Math.max(0,Math.min(1,(pos-a.time)/(b.time-a.time)))];draw(drawn[0],drawn[1],drawn[2]);
   var s=span();onShow({time:pos,future:pos>newest+1,latest:Math.abs(pos-newest)<1,newest:newest,now:s.now,pos:s.pos})}
  this.ready=function(){sets.pastReady=true};this.unready=function(){sets.pastReady=false};
  this.debug=function(){return{frames:frames.length,gl:!!gl,quality:quality,pos:pos,size:size,flows:Object.keys(flows).map(function(k){var f=flows[k];return +((f.scale||0)*(f.share||0)*1000).toFixed(1)}),sizes:frames.map(function(f){return f.W+'x'+f.H})[0]}};

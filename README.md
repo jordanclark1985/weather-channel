@@ -69,7 +69,8 @@ moved between scans, and fills the time in between by sliding them along that pa
 
 ## Changing it
 
-Screens that are open check `version.json` every 2 minutes and reload themselves when a new build is published.
+Screens that are open check `version.json` every 2 minutes. When a new build is published they load it in a hidden frame, then fade over to it
+once its radar and weather are ready; the page itself never reloads.
 
 
 Edit the files in `src/`, not `index.html`, then rebuild:

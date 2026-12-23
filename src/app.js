@@ -9,6 +9,8 @@ var SEGMENT_MS=14000, WEATHER_MS=5*MIN, CITY_MS=15*MIN, TEXT_MS=10*MIN, FUTURE_M
 var params=new URLSearchParams(location.search);
 var store={get:function(k){try{return JSON.parse(localStorage.getItem('wx.'+k))}catch(e){return null}},
  set:function(k,v){try{localStorage.setItem('wx.'+k,JSON.stringify(v))}catch(e){}}};
+/* An update builds the new screen in a frame behind this one (see "seamless updates" below). */
+var FRAME=params.get('frame')!==null&&window.parent!==window&&!!window.parent.wxShell,shown=!FRAME,retired=false;
 var place=null, wx=null, wxAt=0, wxFail=false, alerts=[], alertState='none', cityTemps=[], epoch=0;
 var metric=false, zoom=8;
 
@@ -220,8 +222,8 @@ var radarCredit='';
 function credits(){$('credit').textContent=[radarCredit,player.has('future')?'Future radar: NOAA HRRR':'','Forecast: '+(wx&&wx.source||'Open-Meteo'),inUS(place)?'Alerts: NWS':'',nearby.length?'Local readings: state DOTs, NWS':'','Map: US Census, Natural Earth, GeoNames'].filter(Boolean).join('  ·  ')}
 function radarFailed(){
  radarAt=Date.now()-RADAR_MS+MIN; /* try again in a minute */
- if(!player.has('past')){$('rlabel').textContent='Radar unavailable, retrying';$('rtime').textContent=''}}
-function clearRadar(){player.clear();player.unready();futureAt=0;radarText('Loading radar','');$('done').style.width=$('ahead').style.width='0'}
+ if(!player.has('past')){player.drop();$('rlabel').textContent='Radar unavailable, retrying';$('rtime').textContent=''}}
+function clearRadar(keep){if(!keep)player.drop();player.clear();player.unready();futureAt=0;radarText('Loading radar','');$('done').style.width=$('ahead').style.width='0'}
 var radarShown='';
 function radarText(a,b){if(a+b===radarShown)return;radarShown=a+b;$('rlabel').textContent=a;$('rtime').textContent=b}
 function age(s){var m=Math.floor(s/60);return m<1?'just in':m+' min ago'}
@@ -521,13 +523,14 @@ function buildTicker(){
  tw=r.offsetWidth;tx=r.parentNode.offsetWidth}
 function refreshTicker(now){if(now||tw<$('run').parentNode.offsetWidth)buildTicker();else tickerDirty=true}
 function scroll(t){
+ if(retired)return;
  var dt=Math.min(100,t-lastT);lastT=t;tx-=dt/1000*TICKER_REM_PER_SEC*parseFloat(rootRem);
  if(tx<-tw)buildTicker();
  $('run').style.transform='translate3d('+tx.toFixed(1)+'px,0,0)';requestAnimationFrame(scroll)}
 var rootRem=16;
 
 /* ---------- clock and schedule ---------- */
-var homeAt=0,started=Date.now(),lastAlertCount=0;
+var homeAt=0,lastAlertCount=0;
 function tick(){
  var n=Date.now();$('clock').textContent=hm(n/1000);$('date').textContent=fmt(n/1000,{weekday:'long',month:'short',day:'numeric'});
  if(!place)return;
@@ -541,9 +544,7 @@ function tick(){
  if(n-homeAt>MIN){homeAt=n;drawHome()}
  if(n-alertTry>ALERT_MS)loadAlerts();
  if(futureAt&&n-futureAt>FUTURE_MS)loadFuture();
- if(n-radarAt>RADAR_MS)loadRadar();
- /* A daily fresh start keeps TV browsers from slowing down, but only while online. */
- if(n-started>24*60*MIN&&!wxFail&&n-wxAt<WEATHER_MS+MIN&&!dialog())location.reload()}
+ if(n-radarAt>RADAR_MS)loadRadar();}
 
 function go(p,remember){
  place=p;epoch++;hist={};temps=[];tempStates=[];lastShown={};wx=null;wxAt=0;wxFail=false;alerts=[];alertState='none';texts=[];grid=null;station=null;nearby=[];newSnow=[];nwsInfo=null;textPage=0;lastAlertCount=0;segIndex=1;
@@ -589,7 +590,7 @@ $('close').onclick=function(){$('setup').hidden=true};
 $('open').onclick=openSetup;
 $('tbtn').onclick=openTicker;$('cbtn').onclick=function(){countyOn=!countyOn;store.set('counties',countyOn);if(countyOn)loadCountyTemps();drawCities()};$('tclose').onclick=function(){$('tickbox').hidden=true};
 $('lineform').addEventListener('submit',function(e){e.preventDefault();var t=$('line').value.trim();if(!t)return;ownLines.push(t.slice(0,160));ownLines=ownLines.slice(-10);store.set('ownLines',ownLines);$('line').value='';buildTicker();drawTicker()});
-$('full').onclick=function(){var d=document,e=d.documentElement;if(d.fullscreenElement)d.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen();else if(e.webkitRequestFullscreen)e.webkitRequestFullscreen()};
+$('full').onclick=function(){var d=FRAME?window.parent.document:document,e=d.documentElement;if(d.fullscreenElement)d.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen();else if(e.webkitRequestFullscreen)e.webkitRequestFullscreen()};
 /* ---------- music: the songs in this repository's music folder, nothing on screen ---------- */
 var SONGS='https://api.github.com/repos/jordanclark1985/weather-channel/contents/music',audio=$('audio'),songs=store.get('songs')||[],song=null,musicOn=store.get('music')!=='off',soundBlocked=false,misses=0,hintT,missT;
 function musicButton(){$('mbtn').hidden=!songs.length;$('mbtn').textContent=musicOn?'Music off':'Music on'}
@@ -599,7 +600,7 @@ function playSong(url,at){
  song=songs.indexOf(url)<0?songs[0]:url;audio.src=song;
  if(at>0)audio.addEventListener('loadedmetadata',function f(){audio.removeEventListener('loadedmetadata',f);if(at<audio.duration-5)audio.currentTime=at});
  startSound()}
-function startSound(){var p=audio.play();if(p&&p.then)p.then(function(){soundHint(false)},function(e){if(e&&e.name==='NotAllowedError')soundHint(true)})}
+function startSound(){if(!shown)return;var p=audio.play();if(p&&p.then)p.then(function(){soundHint(false)},function(e){if(e&&e.name==='NotAllowedError')soundHint(true)})}
 function nextSong(){playSong(songs[(songs.indexOf(song)+1)%songs.length],0)}
 audio.addEventListener('ended',nextSong);
 audio.addEventListener('playing',function(){misses=0});
@@ -619,12 +620,13 @@ setInterval(keepPlace,5000);window.addEventListener('pagehide',keepPlace);
 function unblock(){if(soundBlocked&&musicOn)startSound()}
 document.addEventListener('click',unblock);document.addEventListener('keydown',unblock);
 $('mbtn').onclick=function(e){e.stopPropagation();setMusic(soundBlocked||!musicOn)};
-musicButton();(function(){var w=store.get('musicAt')||{};playSong(w.song,w.at)})();
+musicButton();if(shown)(function(){var w=store.get('musicAt')||{};playSong(w.song,w.at)})();
 loadSongs();setInterval(loadSongs,10*MIN);
-function setZoom(z){z=Math.max(5,Math.min(10,z));if(z===zoom||!place)return;zoom=z;store.set('zoom',z);clearRadar();aim();loadRadar();loadCityTemps()}
+function setZoom(z){z=Math.max(5,Math.min(10,z));if(z===zoom||!place)return;var a=openArea();player.zoomed(Math.pow(2,z-zoom),a.x,a.y);zoom=z;store.set('zoom',z);clearRadar(true);aim();loadRadar();loadCityTemps()}
 $('zin').onclick=function(){setZoom(zoom+1)};$('zout').onclick=function(){setZoom(zoom-1)};
 
 document.addEventListener('keydown',function(e){
+ if(retired){if(screen.frame)screen.frame.contentWindow.focus();return}
  wake();var k=e.key;
  var box=dialog();if(box){
   if(k==='Escape'&&(place||box!==$('setup')))box.hidden=true;
@@ -643,13 +645,46 @@ document.addEventListener('visibilitychange',stayAwake);document.addEventListene
 
 /* ---------- pick up new versions of this page ---------- */
 var VERSION='/*VERSION*/';
+/* ---------- seamless updates ---------- */
+/* New versions, and a fresh start once a day for the TV's memory, load out of sight. Once the new screen has its radar,
+   weather and temperatures it takes over the ticker, panel and radar position, and fades in. The page itself never reloads,
+   so full screen and sound survive. */
+window.wxApp={version:VERSION,busy:function(){return !!dialog()},zoom:function(){return zoom},
+ state:function(){return{run:$('run').innerHTML,tx:tx,ticker:$('ticker').className,tag:$('tag').textContent,seg:segments[segIndex].title,segAt:segAt,radar:player.state()}},
+ quiet:function(){keepPlace();shown=false;audio.pause()},
+ adopt:function(s){
+  $('run').innerHTML=s.run;$('ticker').className=s.ticker;$('tag').textContent=s.tag;tw=$('run').offsetWidth;tx=s.tx;tickerDirty=true;
+  segments.forEach(function(x,i){if(x.title===s.seg)segIndex=i});renderSegment();$('seg').classList.remove('enter');segAt=s.segAt;
+  player.adopt(s.radar);shown=true;musicOn=store.get('music')!=='off';musicButton();var w=store.get('musicAt')||{};playSong(w.song,w.at)},
+ retire:function(){retired=true;musicOn=false;epoch++;place=null;wx=null;hist={};temps=[];news={};player.stop();audio.removeAttribute('src');$('run').innerHTML='';document.body.classList.add('shell')}};
+var screen={app:window.wxApp,frame:null,v:VERSION,since:Date.now()},next=null,tries=0;
+function prepare(v){
+ if(next)return;
+ var u=new URLSearchParams(store.get('place')?'':location.search),f=document.createElement('iframe');
+ if(params.get('units'))u.set('units',params.get('units'));
+ u.set('zoom',screen.app.zoom());u.set('frame',v);u.set('t',Date.now());
+ f.className='screen';f.setAttribute('allow','autoplay; fullscreen; geolocation; screen-wake-lock');f.title='Weather channel';f.src=location.pathname+'?'+u;
+ next={frame:f,v:v,timer:setTimeout(giveUp,120000)};document.body.appendChild(f)}
+function giveUp(){
+ clearTimeout(next.timer);document.body.removeChild(next.frame);var v=next.v;next=null;
+ /* If it keeps failing, reload the ordinary way, once the browser really holds the new version. */
+ if(++tries<4)return;tries=0;
+ fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){if(t.indexOf("VERSION='"+v+"'")>0&&!screen.app.busy())location.reload()}).catch(function(){})}
+if(!FRAME)window.wxShell={ready:function(w){
+ if(!next||next.done||next.frame.contentWindow!==w)return;
+ if(w.wxApp.version!==next.v)return giveUp();
+ if(screen.app.busy())return;
+ var old=screen,s=old.app.state();clearTimeout(next.timer);next.done=true;tries=0;
+ old.app.quiet();w.wxApp.adopt(s);screen={app:w.wxApp,frame:next.frame,v:next.v,since:Date.now()};
+ next.frame.className='screen on';w.focus();
+ setTimeout(function(){next=null;if(old.frame){old.app.retire();document.body.removeChild(old.frame)}else old.app.retire()},1200)}};
 function checkVersion(){
- if(location.protocol.indexOf('http')!==0||dialog())return;
- getJSON('version.json?t='+Date.now()).then(function(j){
-  if(!j.v||j.v===VERSION)return;
-  /* Refresh the browser's stored copy first, and only reload once it really holds the new version. */
-  return fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){if(t.indexOf("VERSION='"+j.v+"'")>0&&!dialog())location.reload()})}).catch(function(){})}
-setInterval(checkVersion,2*MIN);
+ if(location.protocol.indexOf('http')!==0||next||screen.app.busy())return;
+ getJSON('version.json?t='+Date.now()).then(function(j){if(j.v&&(j.v!==screen.v||Date.now()-screen.since>24*60*MIN))prepare(j.v)}).catch(function(){})}
+if(!FRAME)setInterval(checkVersion,2*MIN);
+else{var born=Date.now(),report=setInterval(function(){
+ if(shown)return clearInterval(report);var late=Date.now()-born>45000;
+ if(wx&&(late?player.has('past'):player.isReady())&&(late||player.has('future')&&(alertState!=='none'&&temps.length||!inUS(place))))window.parent.wxShell.ready(window)},500)}
 
 /* ---------- start ---------- */
 sized();wake();stayAwake();
