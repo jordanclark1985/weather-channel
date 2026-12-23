@@ -1,0 +1,22 @@
+<nav id="qnav" class="quest">
+ <strong><i aria-hidden="true">☀</i> Weather Quest</strong>
+ <button data-page="usa">USA</button><button data-page="local">Local</button><button data-page="radar">Radar</button>
+ <button id="qmore" aria-label="More views" aria-expanded="false">☰</button>
+ <time id="qclock"></time>
+</nav>
+<div id="qmenu" class="quest" hidden>
+ <button id="qloc">Change location / units</button>
+ <button data-page="days">Extended forecast</button><button data-page="storm">Storm center</button>
+ <button data-page="history">Almanac</button><button data-page="tv">TV channel</button>
+ <button id="qfull">Full screen</button>
+</div>
+<button id="qalert" class="quest" data-page="storm" role="status" hidden></button>
+<main id="qview" class="quest">
+ <div id="qscene"></div><div id="qparticles"></div>
+ <div id="qcontent"></div>
+</main>
+<div id="qcontrols" class="quest" hidden>
+ <button id="qplus" aria-label="Zoom in">+</button><button id="qminus" aria-label="Zoom out">−</button>
+ <button id="qtemps">Temps</button><button id="qplay">Pause</button>
+</div>
+<button id="qreturn" class="quest" data-page="local" hidden>☀ Quest</button>

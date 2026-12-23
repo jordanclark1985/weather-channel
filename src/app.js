@@ -75,6 +75,7 @@ var cityLayer=L.layerGroup().addTo(map), shownCities=[];
 /* The radar centre is the open area right of the panel, not the middle of the screen. */
 function openArea(){
  var s=map.getSize(),p=document.querySelector('.panel').getBoundingClientRect(),o=$('homebox').getBoundingClientRect(),h=document.querySelector('.place').getBoundingClientRect(),t=$('strip').getBoundingClientRect();
+ if(document.body.dataset.quest==='radar')return{x:s.x/2,y:s.y*.48,left:0,right:s.x,top:s.y*.13,bottom:s.y*.84};
  if(p.width>s.x*.8)return{x:s.x/2,y:(h.bottom+Math.max(p.top,h.bottom+60))/2,left:0,right:s.x,top:h.bottom,bottom:p.top};
  if(!o.width)return{x:(p.right+s.x)/2,y:t.top/2,left:p.right,right:s.x,top:0,bottom:t.top};
  return{x:(o.right+p.left)/2,y:t.top/2,left:o.right,right:p.left,top:0,bottom:t.top}}
@@ -101,7 +102,7 @@ function drawCities(){
  cityLayer.clearLayers();drawCounties();
  L.marker([place.lat,place.lon],{pane:'names',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="home"><i></i></div>'})}).addTo(cityLayer);
  shownCities.forEach(function(c){
-  var d=el('div','city');var t=liveAt(c.lat,c.lon);if(t==null)t=c.t;if(t!=null&&!countyShown)d.appendChild(el('b','',deg(t)));d.appendChild(el('span','',c.name));
+  var d=el('div','city');var t=liveAt(c.lat,c.lon);if(t==null)t=c.t;if(t!=null&&!countyShown&&(page!=='radar'||questTemps))d.appendChild(el('b','',deg(t)));d.appendChild(el('span','',c.name));
   L.marker([c.lat,c.lon],{pane:'names',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:d})}).addTo(cityLayer)})}
 
 /* ---------- county temperatures ---------- */
@@ -159,7 +160,7 @@ function current(){
 /* Between stations, the nearest four count, closer ones more. */
 function blend(near,k){var w=0,v=0,n=0;for(var i=0;i<near.length&&n<4;i++){if(near[i].s[k]==null)continue;var g=1/(near[i].km*near[i].km+25);w+=g;v+=g*near[i].s[k];n++}return n?v/w:null}
 function drawCounties(){
- var shown={},list=temps.length?countiesInView():[],rem=parseFloat(getComputedStyle(document.documentElement).fontSize),a=openArea();
+ var shown={},list=temps.length&&(page!=='radar'||questTemps)?countiesInView():[],rem=parseFloat(getComputedStyle(document.documentElement).fontSize),a=openArea();
  var pt=function(la,lo){return map.latLngToContainerPoint([la,lo])},box=function(p,w,h){return{l:p.x-w/2,r:p.x+w/2,t:p.y-h/2,b:p.y+h/2}};
  var hit=function(a,b){return a.l<b.r&&b.l<a.r&&a.t<b.b&&b.t<a.b},r=document.querySelector('.radar').getBoundingClientRect();
  var taken=shownCities.map(function(c){return box(pt(c.lat,c.lon),(c.name.length*.68+.6)*rem,1.7*rem)});
@@ -232,6 +233,10 @@ function age(s){var m=Math.floor(s/60);return m<1?'just in':m+' min ago'}
 function showRadar(s){
  var now=Date.now()/1000,step=s.future?900:300,t=s.latest?s.newest:(s.future?Math.ceil:Math.floor)(s.time/step)*step;
  document.querySelector('.radar').className='radar'+(s.future?' ahead':'');
+ if(questReady&&page==='radar'){
+  $('qscrub').value=Math.round(1000*s.pos);$('qscrub').setAttribute('aria-valuetext',(s.future?'Forecast ':'Observed ')+hm(t));
+  $('qfuture').hidden=!player.has('future')
+ }
  radarText(s.future?'Future radar, +'+Math.max(1,Math.round((s.time-now)/3600))+' hr':now-s.newest>25*60?'Radar delayed':s.latest?'Live radar, '+age(now-s.newest):'Past radar',(isToday(t)?'':fmt(t,{weekday:'short'})+' ')+hm(t));
  $('track').style.background='linear-gradient(90deg,#35505f '+s.now*100+'%,#28505f '+s.now*100+'%)';
  $('done').style.width=Math.min(s.pos,s.now)*100+'%';$('ahead').style.left=s.now*100+'%';$('ahead').style.width=Math.max(0,s.pos-s.now)*100+'%'}
@@ -549,6 +554,8 @@ function tick(){
  if(n-radarAt>RADAR_MS)loadRadar();}
 
 function go(p,remember){
+ if(questReady)questChange();
+ if(player.pauseQuest)player.pauseQuest(false);
  place=p;epoch++;hist={};temps=[];tempStates=[];lastShown={};wx=null;wxAt=0;wxFail=false;alerts=[];alertState='none';texts=[];grid=null;station=null;nearby=[];newSnow=[];nwsInfo=null;textPage=0;lastAlertCount=0;segIndex=1;
  if(remember)store.set('place',p);
  var u=params.get('units')||store.get('units');metric=u?u==='metric':!inUS(p);
@@ -604,7 +611,7 @@ $('full').onclick=function(){
  var p=ask.call(e),o=w.screen.orientation;
  if(turn){var by=function(){tip('Turn your phone sideways for the TV view')};if(p&&p.then&&o&&o.lock)p.then(function(){return o.lock('landscape')}).catch(by);else by()}};
 /* ---------- music: the songs in this repository's music folder, nothing on screen ---------- */
-var SONGS='https://api.github.com/repos/jordanclark1985/weather-channel/contents/music',audio=$('audio'),songs=store.get('songs')||[],song=null,musicOn=store.get('music')!=='off',soundBlocked=false,misses=0,hintT,missT;
+var SONGS='https://api.github.com/repos/jordanclark1985/weather-channel/contents/music',audio=$('audio'),songs=store.get('songs')||[],song=null,musicOn=store.get('music')==='on',soundBlocked=false,misses=0,hintT,missT;
 function musicButton(){$('mbtn').hidden=!songs.length;$('mbtn').textContent=musicOn?'Music off':'Music on'}
 function soundHint(on){soundBlocked=on;clearTimeout(hintT);$('hint').hidden=!on||RECEIVER;if(on)hintT=setTimeout(function(){$('hint').hidden=true},30000)}
 function playSong(url,at){
@@ -620,6 +627,7 @@ audio.addEventListener('playing',function(){misses=0});
 audio.addEventListener('error',function(){if(!song||!musicOn)return;misses++;clearTimeout(missT);missT=setTimeout(nextSong,misses<songs.length?1000:MIN)});
 /* New songs in the folder join by themselves. */
 function loadSongs(){
+ if(location.protocol==='file:')return;
  getJSON(SONGS).then(function(l){
   songs=l.filter(function(f){return /\.(mp3|m4a|ogg|wav)$/i.test(f.name)}).map(function(f){return'music/'+encodeURIComponent(f.name)});
   store.set('songs',songs);musicButton();
@@ -640,6 +648,7 @@ $('zin').onclick=function(){setZoom(zoom+1)};$('zout').onclick=function(){setZoo
 document.addEventListener('keydown',function(e){
  if(retired){if(screen.frame)screen.frame.contentWindow.focus();return}
  wake();var k=e.key;
+ if(questKey(e))return;
  var box=dialog();if(box){
   if(k==='Escape'&&(place||box!==$('setup')))box.hidden=true;
   if(k==='ArrowDown'||k==='ArrowUp'){var f=[].filter.call(box.querySelectorAll('input,button'),function(n){return n.offsetParent}),i=f.indexOf(document.activeElement);f[(i+(k==='ArrowDown'?1:-1)+f.length)%f.length].focus();e.preventDefault()}
@@ -707,20 +716,20 @@ else if(!FRAME&&CAST_ID){
 /* New versions, and a fresh start once a day for the TV's memory, load out of sight. Once the new screen has its radar,
    weather and temperatures it takes over the ticker, panel and radar position, and fades in. The page itself never reloads,
    so full screen and sound survive. */
-window.wxApp={version:VERSION,apply:applySettings,cast:castChanged,busy:function(){return !!dialog()},zoom:function(){return zoom},
+window.wxApp={view:function(){return page},version:VERSION,apply:applySettings,cast:castChanged,busy:function(){return !!dialog()},zoom:function(){return zoom},
  state:function(){return{run:$('run').innerHTML,tx:tx,ticker:$('ticker').className,tag:$('tag').textContent,seg:segments[segIndex].title,segAt:segAt,radar:player.state()}},
  quiet:function(){keepPlace();shown=false;audio.pause()},
  adopt:function(s){
   $('run').innerHTML=s.run;$('ticker').className=s.ticker;$('tag').textContent=s.tag;tw=$('run').offsetWidth;tx=s.tx;tickerDirty=true;
   segments.forEach(function(x,i){if(x.title===s.seg)segIndex=i});renderSegment();$('seg').classList.remove('enter');segAt=s.segAt;
-  player.adopt(s.radar);shown=true;if(HOST.wxCast)castButton(HOST.wxCast.state());musicOn=store.get('music')!=='off';musicButton();var w=store.get('musicAt')||{};playSong(w.song,w.at)},
+  player.adopt(s.radar);shown=true;if(HOST.wxCast)castButton(HOST.wxCast.state());musicOn=store.get('music')==='on';musicButton();var w=store.get('musicAt')||{};playSong(w.song,w.at)},
  retire:function(){retired=true;musicOn=false;epoch++;place=null;wx=null;hist={};temps=[];news={};player.stop();audio.removeAttribute('src');$('run').innerHTML='';document.body.classList.add('shell')}};
 var screen={app:window.wxApp,frame:null,v:VERSION,since:Date.now()},next=null,tries=0;
 function prepare(v){
  if(next)return;
  var u=new URLSearchParams(store.get('place')?'':location.search),f=document.createElement('iframe');
  if(params.get('units'))u.set('units',params.get('units'));
- u.set('zoom',screen.app.zoom());u.set('frame',v);u.set('t',Date.now());
+ if(screen.app.view)u.set('view',screen.app.view());u.set('zoom',screen.app.zoom());u.set('frame',v);u.set('t',Date.now());
  f.className='screen';f.setAttribute('allow','autoplay; fullscreen; geolocation; screen-wake-lock');f.title='Weather channel';f.src=location.pathname+'?'+u;
  next={frame:f,v:v,timer:setTimeout(giveUp,120000)};document.body.appendChild(f)}
 function giveUp(){
@@ -744,6 +753,7 @@ else{var born=Date.now(),report=setInterval(function(){
  if(shown)return clearInterval(report);var late=Date.now()-born>45000;
  if(wx&&(late?player.has('past'):player.isReady())&&(late||player.has('future')&&(alertState!=='none'&&temps.length||!inUS(place))))window.parent.wxShell.ready(window)},500)}
 
+/*QUEST*/
 /* ---------- start ---------- */
 sized();fullLabel();wake();stayAwake();
 zoom=Math.max(5,Math.min(10,parseInt(params.get('zoom'),10)||store.get('zoom')||(window.innerWidth<1300?7:8)));
@@ -753,6 +763,6 @@ if(isFinite(la)&&isFinite(lo)&&Math.abs(la)<=85&&Math.abs(lo)<=180)go({name:para
 else if(q)search(q).then(function(r){if(r[0])go(r[0]);else{$('q').value=q;openSetup();$('msg').textContent='No match for “'+q+'”.'}},function(){if(saved)go(saved);else{$('q').value=q;openSetup();$('msg').textContent='Search is not answering. Try again in a moment.'}});
 else if(RECEIVER&&!saved)setTimeout(function(){if(!place)go(DEFAULT_PLACE)},6000); /* the phone is about to say where */
 else go(saved||DEFAULT_PLACE);
-tick();setInterval(tick,1000);requestAnimationFrame(function(t){lastT=t;buildTicker();scroll(t)});
+questStart();tick();setInterval(tick,1000);requestAnimationFrame(function(t){lastT=t;buildTicker();scroll(t)});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(place){aim();loadCityTemps();buildTicker()}});
 })();

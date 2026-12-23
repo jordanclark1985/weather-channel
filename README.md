@@ -1,11 +1,21 @@
-# Local Weather Channel
+# Weather Quest
+
+Open index.html with an internet connection. The first screen shows local conditions. Select the place name for search, location and units. Scroll the hourly ribbon sideways. Choose USA for ten city shortcuts and Radar for the geographic map. The radar slider pauses playback. Press Play to resume. The menu opens the extended outlook, Storm Center, Almanac and TV channel. Left and right cycle through Quest screens. Escape returns to Local.
+
+Direct links accept `?view=local`, `?view=usa`, `?view=radar`, `?view=storm`, `?view=days`, `?view=history` or `?view=tv`. Cast receivers stay in TV mode. Use the Quest button to leave the TV dashboard on the main screen. Audio is opt-in for new installations and unavailable when opened as a local file.
+
+The USA illustration is decorative. City tiles use Open-Meteo coordinates, refresh every 15 minutes while open and save the selected city on this device. The riverfront is a shared La Crosse theme, with winter scenery for snow or snow cover, night shading and precipitation effects. The artwork does not represent road conditions, visibility or snow accumulation. Local uses Open-Meteo model conditions or the NWS fallback. TV mode also blends nearby stations, so the temperatures can differ. The almanac compares with Open-Meteo archive estimates 365 days earlier. The NWS banner tracks the selected US location only. Use additional warning sources.
+
+The build embeds the artwork and Pixelify Sans (OFL, see art/LICENSE). Source files for the new interface live in src/quest.* and use the existing weather channel data and radar player.
+
+## TV channel
 
 A full-screen weather channel for a TV: live radar loop, rotating conditions and forecast, and a scrolling ticker.
 Everything is in `index.html`. It needs internet, but no accounts or keys.
 
 ## Put it on a screen
 
-- **TV's own browser:** open `https://jordanclark1985.github.io/weather-channel/`, then bookmark it.
+- **TV's own browser:** open `https://jordanclark1985.github.io/weather-channel/?view=tv`, then bookmark it.
 - **Computer connected to the TV:** open `index.html` in a browser, choose your location, press `F` for full screen.
 - **Without GitHub Pages:** in this folder on a computer, run `python3 -m http.server 8000`, then open
   `http://<that computer's IP address>:8000` on the TV. The computer has to stay on.
@@ -48,7 +58,7 @@ and rebuild to refresh them.
 
 ## Music
 
-Put song files (mp3, m4a, ogg or wav) in the `music` folder. The page plays them in name order on a loop, with nothing
+Put song files (mp3, m4a, ogg or wav) in the `music` folder. With music enabled, the page plays them in name order on a loop, with nothing
 on screen, and checks for new songs every 10 minutes. Everything in that folder is public. Browsers block sound on a
 freshly opened page until something is pressed; after one press it also survives page reloads. The **Music off** button
 turns it off on that screen.

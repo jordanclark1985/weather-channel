@@ -1,0 +1,122 @@
+/* Runs in the channel closure so every screen uses the same place, units and feeds. */
+var questTemps=false,questReady=false, page='', lastMarkup='', pins=[], pinAt=0, pinMetric, pinSeq=0, past='', pastKey='';
+var towns=[
+ ['Seattle',47.61,-122.33,19,18],['Los Angeles',34.05,-118.24,14,55],
+ ['Denver',39.74,-104.99,34,38],['Dallas',32.78,-96.8,49,68],
+ ['La Crosse',43.81,-91.25,58,24],['Chicago',41.88,-87.63,69,43],
+ ['New York',40.71,-74,87,29],['Miami',25.76,-80.19,87,78],
+ ['Anchorage',61.22,-149.9,9,86],['Honolulu',21.31,-157.86,26,86]];
+function safeQ(x){return String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function questChange(){
+ pastKey='';past='';
+ if(page==='usa')questPage('local');
+ lastMarkup='';setTimeout(questDraw,0)
+}
+function questPage(p){
+ if(['local','usa','days','storm','history','tv','radar'].indexOf(p)<0)p='local';
+ if(RECEIVER)p='tv';
+ var adjust=(page==='radar')!==(p==='radar');
+ page=p;document.body.dataset.quest=p;
+ $('qmenu').hidden=true;$('qmore').setAttribute('aria-expanded','false');
+ $('qnav').hidden=p==='tv';$('qreturn').hidden=p!=='tv'||RECEIVER;
+ $('qview').hidden=p==='tv'||p==='radar';$('qcontrols').hidden=p!=='radar';
+ if(p!=='radar')player.pauseQuest(false);
+ [].forEach.call($('qnav').querySelectorAll('[data-page]'),function(b){b.setAttribute('aria-pressed',String(b.dataset.page===p))});
+ $('qcontent').scrollTop=0;lastMarkup='';
+ if(adjust&&place){if(p!=='radar')countyOn=store.get('counties')!==false;clearRadar();aim();loadRadar();loadCityTemps()}
+ questDraw()
+}
+function questKey(e){
+ if(!questReady||dialog()||page==='tv')return false;
+ if(e.target===$('qscrub'))return true;
+ if(e.key==='Escape'){if(!$('qmenu').hidden)$('qmore').click();else questPage('local');return true}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  var views=['usa','local','radar','days','storm','history'];
+  questPage(views[(views.indexOf(page)+(e.key==='ArrowLeft'?5:1))%6]);e.preventDefault();return true}
+ return page!=='radar'&&(e.key==='ArrowDown'||e.key==='ArrowUp')
+}
+function questStart(){
+ questReady=true;
+ document.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(retired)return;
+  if(b&&b.dataset.page)questPage(b.dataset.page);
+  else if(b&&b.dataset.town!=null){
+   var t=towns[+b.dataset.town];go({name:t[0],lat:t[1],lon:t[2],country:'US'},true)
+  }else if(b&&b.hasAttribute('data-locate'))openSetup();
+  if(b!==$('qmore')){$('qmenu').hidden=true;$('qmore').setAttribute('aria-expanded','false')}
+ });
+ $('qmore').onclick=function(){$('qmenu').hidden=!$('qmenu').hidden;this.setAttribute('aria-expanded',String(!$('qmenu').hidden))};
+ $('qloc').onclick=openSetup;$('qfull').onclick=function(){$('full').click()};
+ $('qplus').onclick=function(){setZoom(zoom+1)};$('qminus').onclick=function(){setZoom(zoom-1)};
+ $('qtemps').onclick=function(){questTemps=!questTemps;if(questTemps&&!countyOn){countyOn=true;loadCountyTemps()}drawCities();questDraw()};
+ $('qscrub').oninput=function(){player.scrubQuest(+this.value/1000);questDraw()};
+ $('qplay').onclick=function(){player.pauseQuest(!player.isPaused());questDraw()};
+ questPage(params.get('view')||'local');setInterval(questDraw,1000)
+}
+function pinData(){
+ if(pinMetric===metric&&Date.now()-pinAt<CITY_MS)return;
+ pinAt=Date.now();pinMetric=metric;pins=[];
+ var id=++pinSeq;
+ function list(k){return towns.map(function(t){return t[k]}).join(',')}
+ getJSON('https://api.open-meteo.com/v1/forecast?latitude='+list(1)+'&longitude='+list(2)+units()+'&current=temperature_2m,weather_code,is_day')
+ .then(function(j){if(id===pinSeq)pins=j.map(function(x){return x.current})})
+ .catch(function(){if(id===pinSeq){pins=null;pinAt=Date.now()-CITY_MS+MIN}})
+}
+function historyQ(){
+ var at=Date.now()/1000-365*86400,d=[fmt(at,{year:'numeric'}),fmt(at,{month:'2-digit'}),fmt(at,{day:'2-digit'})].join('-'),key=epoch+'-'+metric+'-'+d;
+ if(key===pastKey)return;
+ pastKey=key;past='Loading historical estimates…';
+ getJSON('https://archive-api.open-meteo.com/v1/archive?latitude='+place.lat+'&longitude='+place.lon+'&start_date='+d+'&end_date='+d+units()+'&timezone=auto&daily=temperature_2m_max,temperature_2m_min,weather_code')
+ .then(function(j){if(key!==pastKey)return;var a=j.daily;past=d+' · '+describe(a.weather_code[0],true)+' · High '+deg(a.temperature_2m_max[0])+' / Low '+deg(a.temperature_2m_min[0])})
+ .catch(function(){if(key===pastKey){past='Historical data unavailable';setTimeout(function(){if(key===pastKey)pastKey=''},5*MIN)}})
+}
+function questDraw(){
+ if(retired)return;
+ var now=Date.now(),list=liveAlerts(),alert=$('qalert'),content=$('qcontent'),scene=$('qscene');
+ alert.hidden=page==='tv'||page==='storm'||!list.length;
+ alert.textContent=list.length?list[0].event+' · '+place.name+' · Details →':'';
+ document.body.classList.toggle('qwarn',!alert.hidden);
+ $('qclock').textContent=hm(now/1000);
+ if(page==='tv')return;
+ $('qplay').textContent=player.isPaused()?'Play':'Pause';$('qtemps').textContent=questTemps?'Hide °':'Show °';
+ if(page==='radar'){
+  $('qcontrols').setAttribute('data-name',place?place.name:'');
+  $('qscrub').disabled=!player.canScrub();return
+ }
+ var c=wx&&wx.current,unit=metric?'C':'F',name=safeQ(place&&place.name),html='',ds=c?days():[],d=ds.filter(function(x){return isToday(x.t+43200)})[0]||{};
+ var error=wxFail?'Forecast unavailable · Retrying…':'Loading forecast…';
+ var source=c?((wxFail||now-wxAt>10*MIN?'Update delayed · ':'')+(wx.source||'Open-Meteo')+' · Retrieved '+hm(wxAt/1000)):error;
+ var kind=c?wetKind(c.weather_code):'';
+ scene.className=(kind==='Snow'||(c&&hourNow('snow_depth')>0)?'winter':'summer')+(c&&!c.is_day?' night':'')+(kind?' overcast':'');
+ $('qparticles').className=page!=='local'||!kind?'':kind==='Snow'?'snow':'rain';
+ var location='<button data-locate class="qname">⌖ '+(name||'Location')+' ▾</button>';
+ var status=!place||!inUS(place)?'US alerts only':alertState==='failed'?'Alert feed unavailable':alertState==='none'?'Checking alerts…':list.length?list.length+(list.length===1?' active alert':' active alerts'):'No active alerts';
+ if(page==='usa'){
+  pinData();
+  html='<div id="qmap">'+towns.map(function(t,i){
+   var v=pins&&pins[i];return '<button data-town="'+i+'" style="left:'+t[3]+'%;top:'+t[4]+'%">'+(v?icon(v.weather_code,v.is_day):'')+'<span>'+t[0]+'<b>'+(v?deg(v.temperature_2m):'')+'</b></span></button>'
+  }).join('')+'</div><div id="qfoot">'+location+'<small>'+(pins===null?'Temperatures unavailable':pins.length?'Open-Meteo · °'+unit+' · '+hm(pinAt/1000):'Loading…')+'</small><button data-page="local">View local →</button></div>'
+ }else if(page==='local'){
+  html='<section id="qcard">'+location+(c?'<div class="qbig">'+icon(c.weather_code,c.is_day)+deg(c.temperature_2m)+unit+'</div><h2>'+describe(c.weather_code,c.is_day)+'</h2>'+
+   (c.apparent_temperature!=null?'<p>Feels like '+deg(c.apparent_temperature)+'</p>':'')+
+   '<p><em>High</em> '+deg(d.hi)+'　<em>Low</em> '+deg(d.lo)+'</p><p>Wind '+(c.wind_direction_10m!=null?compass(c.wind_direction_10m):'')+' '+(c.wind_speed_10m!=null?speed(c.wind_speed_10m):'–')+'</p>':'')+
+   '<small>'+source+'</small><button data-page="storm">'+status+' →</button></section>'+
+   '<div id="qhours">'+(c?futureHours().slice(0,12).map(function(h,i){
+    return '<div>'+icon(i?h.code:c.weather_code,i?h.day:c.is_day)+'<span>'+(i?fmt(h.t,{hour:'numeric'}):'Now')+'<b>'+deg(i?h.temp:c.temperature_2m)+'</b></span></div>'
+   }).join(''):'')+'</div><button id="qextended" data-page="days">Forecast →</button>'
+ }else{
+  html='<article>'+location+'<h2>'+({days:'Extended forecast',storm:'Storm center',history:'Almanac'})[page]+'</h2>';
+  if(page==='days')html+='<p>'+source+' · High / Low · Precipitation chance</p><div id="qdays">'+ds.map(function(x){
+   return '<div>'+fmt(x.t+43200,{weekday:'short',day:'numeric',month:'short'})+icon(x.code,true)+'<b>'+deg(x.hi)+' / '+deg(x.lo)+'</b>'+describe(x.code,true)+' · '+pct(x.rain)+'</div>'
+  }).join('')+'</div>';
+  if(page==='storm')html+='<p>National Weather Service · '+status+'</p>'+list.map(function(a){
+   return '<h3>'+safeQ(a.event)+' · '+until(a)+'</h3><p>'+safeQ(a.headline)+'</p><p>'+safeQ(a.instruction)+'</p><p>'+safeQ(a.description)+'</p>'
+  }).join('')+'<p>Keep a second source for severe weather warnings.</p><button data-page="radar">Open radar →</button>';
+  if(page==='history'){if(place)historyQ();html+='<p>'+source+'</p><h3>Today</h3><p>Sunrise '+(d.rise?hm(d.rise):'–')+' · Sunset '+(d.set?hm(d.set):'–')+'</p><p>Humidity '+pct(c&&c.relative_humidity_2m)+' · Dew point '+deg(c&&c.dew_point_2m)+'</p><h3>365 days ago</h3><p>'+past+'</p><small>Open-Meteo historical estimates</small>'}
+  html+='</article>'
+ }
+ if(html!==lastMarkup){
+  var x=$('qhours')?$('qhours').scrollLeft:0,y=content.scrollTop;
+  lastMarkup=html;content.innerHTML=html;content.scrollTop=y;if($('qhours'))$('qhours').scrollLeft=x
+ }
+}

@@ -1,5 +1,5 @@
 {
- "name": "Local Weather Channel",
+ "name": "Weather Quest",
  "short_name": "Weather",
  "start_url": "./",
  "scope": "./",
@@ -9,8 +9,8 @@
   "standalone"
  ],
  "orientation": "any",
- "background_color": "#10202b",
- "theme_color": "#10202b",
+ "background_color": "#100d38",
+ "theme_color": "#100d38",
  "icons": [
   {
    "src": "icon-192.png",
