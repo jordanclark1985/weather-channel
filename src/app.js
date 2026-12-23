@@ -82,15 +82,13 @@ function aim(){
  if(zoom>=7&&place.lon<-60&&place.lat>17)counties.addTo(map);else map.removeLayer(counties);
  player.resize(a.bottom);pickCities();drawCities()}
 function pickCities(){
- var mu=$('music').getBoundingClientRect();
  var a=openArea(),s=map.getSize(),rem=parseFloat(getComputedStyle(document.documentElement).fontSize);
  var r=document.querySelector('.radar').getBoundingClientRect(),home=map.latLngToContainerPoint([place.lat,place.lon]);
  var used=[{x:home.x,y:home.y}];shownCities=[];
  for(var i=0;i<CITIES.length&&shownCities.length<14;i++){
   var c=CITIES[i],p=map.latLngToContainerPoint([c[1],c[2]]),m=6*rem;
-  if(p.x<a.left+m||p.x>a.right-m||p.y<a.top+4*rem||p.y>a.bottom-(mu.width?8:3)*rem)continue;
+  if(p.x<a.left+m||p.x>a.right-m||p.y<a.top+4*rem||p.y>a.bottom-3*rem)continue;
   if(p.x>r.left-m&&p.x<r.right+m&&p.y>r.top-3*rem&&p.y<r.bottom+3*rem)continue;
-  if(mu.width&&p.x>mu.left-m&&p.x<mu.right+m&&p.y>mu.top-3*rem&&p.y<mu.bottom+3*rem)continue;
   if(used.some(function(u){return Math.abs(u.x-p.x)<13*rem&&Math.abs(u.y-p.y)<8*rem}))continue;
   used.push(p);shownCities.push({name:c[0],lat:c[1],lon:c[2],t:null})}}
 function drawCities(){
@@ -389,7 +387,7 @@ function tick(){
  if(futureAt&&n-futureAt>FUTURE_MS)loadFuture();
  if(n-radarAt>RADAR_MS)loadRadar();
  /* A daily fresh start keeps TV browsers from slowing down, but only while online. */
- if(n-started>24*60*MIN&&!wxFail&&n-wxAt<WEATHER_MS+MIN&&$('setup').hidden&&!musicHold())location.reload()}
+ if(n-started>24*60*MIN&&!wxFail&&n-wxAt<WEATHER_MS+MIN&&$('setup').hidden)location.reload()}
 
 function go(p,remember){
  place=p;epoch++;wx=null;wxAt=0;wxFail=false;alerts=[];alertState='none';texts=[];grid=null;station=null;nwsInfo=null;textPage=0;lastAlertCount=0;segIndex=1;
@@ -425,42 +423,37 @@ $('unit').onclick=function(){store.set('units',metric?'imperial':'metric');param
 $('close').onclick=function(){$('setup').hidden=true};
 $('open').onclick=openSetup;
 $('full').onclick=function(){var d=document,e=d.documentElement;if(d.fullscreenElement)d.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen();else if(e.webkitRequestFullscreen)e.webkitRequestFullscreen()};
-/* ---------- music: YouTube's own player ---------- */
-/* YouTube's rules: the player stays visible, uncovered and at least 200 pixels each way. */
-var VIDEO='j-prqnvaDgA',musicUsed=false,music=null;
-/* Browsers block sound until something on the page has been pressed. Until then the video runs muted. */
-function setMusic(on){
- var m=$('music');if(music){clearTimeout(music.check);clearInterval(music.save);if(music.yt&&music.yt.destroy)music.yt.destroy()}
- music=null;musicUsed=false;m.innerHTML='';m.className='music';m.hidden=!on;
- $('mbtn').setAttribute('aria-expanded',on);$('mbtn').textContent=on?'Close music':'Music';store.set('music',on?'on':'off');
- if(on){
-  music={};m.appendChild(el('p','','Press any button for sound'));m.appendChild(el('div'));
-  if(window.YT&&YT.Player)startVideo(music);else{
-   window.onYouTubeIframeAPIReady=function(){if(music)startVideo(music)};
-   if(!$('yt-api')){var t=document.createElement('script');t.id='yt-api';t.async=true;t.src='https://www.youtube.com/iframe_api';t.onerror=function(){t.parentNode.removeChild(t);setTimeout(function(){if(music&&!music.yt)setMusic(true)},MIN)};document.head.appendChild(t)}}}
- if(place){aim();loadCityTemps()}}
-function startVideo(s){
- if(s!==music||s.yt)return;
- var at=store.get('musicAt'),quiet=function(){if(s!==music||s.playing||s.waiting)return;s.waiting=true;$('music').className='music waiting';s.yt.mute();s.yt.playVideo()};
- s.yt=new YT.Player($('music').lastChild,{width:'100%',height:'100%',videoId:VIDEO,
-  playerVars:{autoplay:1,playsinline:1,rel:0,loop:1,playlist:VIDEO,start:at>0?Math.floor(at):0,origin:location.origin},
-  events:{
-   onReady:function(){if(s!==music)return;s.yt.setVolume(100);s.yt.playVideo();s.check=setTimeout(quiet,5000);
-    s.save=setInterval(function(){if(s.playing)store.set('musicAt',s.yt.getCurrentTime())},15000)},
-   onAutoplayBlocked:quiet,
-   onStateChange:function(e){if(s!==music)return;s.playing=e.data===1;
-    if(s.playing&&!s.waiting)musicUsed=true;
-    if(e.data===0){store.set('musicAt',0);s.yt.seekTo(0);s.yt.playVideo()}},
-   /* A saved place past the end, a dropped connection and so on: try again from the start in 5 minutes. */
-   onError:function(){store.set('musicAt',0);setTimeout(function(){if(s===music)setMusic(true)},5*MIN)}}})}
-function soundWaiting(){return music&&music.waiting}
-function soundOn(){if(!soundWaiting())return;var s=music;s.waiting=false;musicUsed=true;$('music').className='music';s.yt.unMute();s.yt.setVolume(100);s.yt.playVideo()}
-$('mbtn').onclick=function(e){e.stopPropagation();setMusic($('music').hidden)};
-document.addEventListener('click',soundOn);document.addEventListener('keyup',soundOn);
-/* A reload interrupts the music, so once it has played with sound reloads wait for the 4 AM hour. */
-function musicHold(){return musicUsed&&new Date().getHours()!==4}
-window.addEventListener('blur',function(){setTimeout(function(){var a=document.activeElement;if(a&&a.tagName==='IFRAME'){musicUsed=true;if(music){music.waiting=false;$('music').className='music'}}},0)});
-setMusic(store.get('music')!=='off');
+/* ---------- music: the songs in this repository's music folder, nothing on screen ---------- */
+var SONGS='https://api.github.com/repos/jordanclark1985/weather-channel/contents/music',audio=$('audio'),songs=store.get('songs')||[],song=null,musicOn=store.get('music')!=='off',soundBlocked=false,misses=0,hintT,missT;
+function musicButton(){$('mbtn').hidden=!songs.length;$('mbtn').textContent=musicOn?'Music off':'Music on'}
+function soundHint(on){soundBlocked=on;clearTimeout(hintT);$('hint').hidden=!on;if(on)hintT=setTimeout(function(){$('hint').hidden=true},30000)}
+function playSong(url,at){
+ if(!musicOn||!songs.length)return;clearTimeout(missT);
+ song=songs.indexOf(url)<0?songs[0]:url;audio.src=song;
+ if(at>0)audio.addEventListener('loadedmetadata',function f(){audio.removeEventListener('loadedmetadata',f);if(at<audio.duration-5)audio.currentTime=at});
+ startSound()}
+function startSound(){var p=audio.play();if(p&&p.then)p.then(function(){soundHint(false)},function(e){if(e&&e.name==='NotAllowedError')soundHint(true)})}
+function nextSong(){playSong(songs[(songs.indexOf(song)+1)%songs.length],0)}
+audio.addEventListener('ended',nextSong);
+audio.addEventListener('playing',function(){misses=0});
+/* Skip a song that will not load. If none will, wait before trying again. */
+audio.addEventListener('error',function(){if(!song||!musicOn)return;misses++;clearTimeout(missT);missT=setTimeout(nextSong,misses<songs.length?1000:MIN)});
+/* New songs in the folder join by themselves. */
+function loadSongs(){
+ getJSON(SONGS).then(function(l){
+  songs=l.filter(function(f){return /\.(mp3|m4a|ogg|wav)$/i.test(f.name)}).map(function(f){return'music/'+encodeURIComponent(f.name)});
+  store.set('songs',songs);musicButton();
+  if(!songs.length){audio.pause();song=null}else if(!song||songs.indexOf(song)<0){var w=store.get('musicAt')||{};playSong(w.song,w.at)}
+ }).catch(function(){})}
+function setMusic(on){musicOn=on;store.set('music',on?'on':'off');musicButton();soundHint(false);clearTimeout(missT);if(on){if(song)startSound();else playSong()}else audio.pause()}
+function keepPlace(){if(song&&!audio.paused)store.set('musicAt',{song:song,at:audio.currentTime})}
+setInterval(keepPlace,5000);window.addEventListener('pagehide',keepPlace);
+/* Browsers block sound until something on the page has been pressed: the first press of anything starts it. */
+function unblock(){if(soundBlocked&&musicOn)startSound()}
+document.addEventListener('click',unblock);document.addEventListener('keydown',unblock);
+$('mbtn').onclick=function(e){e.stopPropagation();setMusic(soundBlocked||!musicOn)};
+musicButton();(function(){var w=store.get('musicAt')||{};playSong(w.song,w.at)})();
+loadSongs();setInterval(loadSongs,10*MIN);
 function setZoom(z){z=Math.max(5,Math.min(10,z));if(z===zoom||!place)return;zoom=z;store.set('zoom',z);clearRadar();aim();loadRadar();loadCityTemps()}
 $('zin').onclick=function(){setZoom(zoom+1)};$('zout').onclick=function(){setZoom(zoom-1)};
 
@@ -473,7 +466,7 @@ document.addEventListener('keydown',function(e){
  if(k==='ArrowRight')renderSegment(1);else if(k==='ArrowLeft')renderSegment(-1);
  else if(k==='ArrowUp')setZoom(zoom+1);else if(k==='ArrowDown')setZoom(zoom-1);
  else if(k==='f'||k==='F')$('full').onclick();
- else if(k==='l'||k==='L'||(k==='Enter'&&document.activeElement===document.body&&!soundWaiting())){openSetup();e.preventDefault()}});
+ else if(k==='l'||k==='L'||(k==='Enter'&&document.activeElement===document.body&&!soundBlocked)){openSetup();e.preventDefault()}});
 var idle;function wake(){document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(function(){document.body.classList.add('idle')},4000)}
 ['mousemove','touchstart','click'].forEach(function(n){document.addEventListener(n,wake)});
 var rs;function sized(){rootRem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16}
@@ -484,11 +477,11 @@ document.addEventListener('visibilitychange',stayAwake);document.addEventListene
 /* ---------- pick up new versions of this page ---------- */
 var VERSION='/*VERSION*/';
 function checkVersion(){
- if(location.protocol.indexOf('http')!==0||!$('setup').hidden||musicHold())return;
+ if(location.protocol.indexOf('http')!==0||!$('setup').hidden)return;
  getJSON('version.json?t='+Date.now()).then(function(j){
   if(!j.v||j.v===VERSION)return;
   /* Refresh the browser's stored copy first, and only reload once it really holds the new version. */
-  return fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){if(t.indexOf("VERSION='"+j.v+"'")>0&&$('setup').hidden&&!musicHold())location.reload()})}).catch(function(){})}
+  return fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){if(t.indexOf("VERSION='"+j.v+"'")>0&&$('setup').hidden)location.reload()})}).catch(function(){})}
 setInterval(checkVersion,2*MIN);
 
 /* ---------- start ---------- */

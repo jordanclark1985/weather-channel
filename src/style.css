@@ -96,10 +96,7 @@ svg.wx{display:block;overflow:visible}
 .tools button{background:var(--ink);height:4rem;min-width:4rem;padding:0 1.4rem;margin-left:.7rem;font-size:1.6rem;font-weight:600}
 .tools button:hover{background:var(--ink2)}
 body.idle .tools{opacity:0}body.idle .tools:focus-within{opacity:1}
-/* 200 pixels each way is YouTube's minimum */
-.music{position:absolute;z-index:6;left:33rem;bottom:17.4rem;width:25rem;height:14.1rem;min-width:200px;min-height:200px}
-.music p{display:none;position:absolute;left:0;bottom:100%;margin-bottom:.6rem;background:var(--amber);color:var(--ink);font-size:1.8rem;font-weight:600;padding:.5rem 1.2rem;border-radius:.3rem}.music.waiting p{display:block}
-.music iframe{display:block;width:100%;height:100%;border:0}
+.hint{position:absolute;z-index:6;left:33.5rem;bottom:17.6rem;background:var(--amber);color:var(--ink);font-size:1.6rem;font-weight:600;padding:.4rem 1.1rem;border-radius:.3rem}
 .setup{position:absolute;z-index:20;top:0;left:0;right:0;bottom:0;background:rgba(8,18,26,.82);display:flex;align-items:center;justify-content:center}
 .card{width:56rem;max-width:94vw;max-height:94vh;overflow:auto;background:var(--ink);border-radius:.6rem;padding:3rem}
 .card h2{font-size:3.4rem;line-height:1.1;font-weight:700;margin-bottom:.6rem}
@@ -122,8 +119,7 @@ body.idle .tools{opacity:0}body.idle .tools:focus-within{opacity:1}
  .hours .row:nth-child(n+7){display:none}.days .row{height:3.6rem}.big b{font-size:7rem}.big svg{width:7rem;height:7rem}
  .facts div:nth-child(n+5){display:none}
  .radar{top:8rem;bottom:auto;right:1rem;width:30rem}.credit{top:18.2rem;bottom:auto;right:1rem;left:1rem;text-align:right;font-size:1.4rem}
- .tools{top:23rem;right:1rem}.music{left:1rem;top:auto;bottom:59rem}
+ .tools{top:23rem;right:1rem}.hint{left:1rem;bottom:58rem}
 }
-@media (max-width:900px) and (orientation:landscape){html{font-size:1.1vw}.panel{width:44rem;right:auto;left:0}.place{width:44rem;right:auto}.row.row{height:3rem}.radar{top:auto;bottom:18.8rem}.credit{top:auto;bottom:16.8rem;left:46rem}.panel.panel{bottom:16.4rem;top:auto}.seg.seg{height:24rem}.tools{top:1rem}.music{left:46rem;top:auto;bottom:17rem}.music:not([hidden])~.radar{top:6rem;bottom:auto;left:71rem;width:auto}.music:not([hidden])~.radar .top{font-size:1.35rem}.music:not([hidden])~.credit{left:71rem;font-size:1.15rem}}
+@media (max-width:900px) and (orientation:landscape){html{font-size:1.1vw}.panel{width:44rem;right:auto;left:0}.place{width:44rem;right:auto}.row.row{height:3rem}.radar{top:auto;bottom:18.8rem}.credit{top:auto;bottom:16.8rem;left:46rem}.panel.panel{bottom:16.4rem;top:auto}.seg.seg{height:24rem}.tools{top:1rem}.hint{left:46rem;top:7rem;bottom:auto}}
 @media (prefers-reduced-motion:reduce){.seg.enter{animation:none}}
-@media (min-width:901px) and (orientation:landscape){.music:not([hidden])~.credit{left:59.5rem;right:31.5rem;bottom:17.4rem}}

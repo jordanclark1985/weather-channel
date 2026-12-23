@@ -24,11 +24,10 @@ Options: `&zoom=7` (5 wide to 10 close), `&units=metric`.
 
 ## Music
 
-The page plays one long YouTube video on a loop and remembers its place. Browsers block sound on a freshly opened page
-until something is pressed, so it starts muted and the first press of any button turns the sound on. After that the
-sound comes back by itself when the page reloads. **Close music** turns it off on that screen. While music is playing,
-page reloads wait until 4 AM. To change the video, edit `VIDEO` in `src/app.js`. YouTube requires the player to stay
-visible, uncovered and at least 200 by 200 pixels.
+Put song files (mp3, m4a, ogg or wav) in the `music` folder. The page plays them in name order on a loop, with nothing
+on screen, and checks for new songs every 10 minutes. Everything in that folder is public. Browsers block sound on a
+freshly opened page until something is pressed; after one press it also survives page reloads. The **Music off** button
+turns it off on that screen.
 
 ## Where the data comes from
 
