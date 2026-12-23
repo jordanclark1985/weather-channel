@@ -2,6 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Local Weather Channel</title>
+<meta name="theme-color" content="#10202b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Weather">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <!--STYLES--></head>
 <body>
 <div id="map" aria-label="Live radar map"></div>
@@ -14,6 +16,7 @@
 <audio id="audio" autoplay preload="auto"></audio>
 <p class="hint" id="hint" role="status" hidden>Press any button for music</p>
 <div class="key" id="key" hidden><b>County temps <span id="ktime"></span></b><span class="up"></span><span class="down"></span>Past 3 hours</div>
+<p class="tip" id="tip" role="status" hidden></p>
 <section class="radar"><div class="top"><span id="rlabel">Loading radar</span><span id="rtime"></span></div>
  <div class="track" id="track"><i id="done"></i><i id="ahead"></i></div><div class="legend">Light<i id="scale"></i>Heavy</div></section>
 <section class="strip" id="strip"><div class="head"><b id="stitle">Forecast</b><span id="supd">Loading</span><span id="snote"></span></div><div class="daysrow" id="days"></div></section>

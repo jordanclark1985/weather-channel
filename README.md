@@ -24,6 +24,12 @@ Options: `&zoom=7` (5 wide to 10 close), `&units=metric`.
 | C | County temperatures on or off |
 | F | Full screen |
 
+## Phone
+
+Upright, the page is laid out for reading. Sideways, it shows the full TV picture, so mirroring the phone's screen fills
+a TV. **TV view** goes full screen and turns it for you where the phone allows it. "Add to Home screen" installs it
+with its own icon (`app.webmanifest`).
+
 ## Ticker
 
 The **Ticker** button chooses what scrolls along the bottom and adds your own messages, which stay on that screen.

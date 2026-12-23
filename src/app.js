@@ -590,7 +590,16 @@ $('close').onclick=function(){$('setup').hidden=true};
 $('open').onclick=openSetup;
 $('tbtn').onclick=openTicker;$('cbtn').onclick=function(){countyOn=!countyOn;store.set('counties',countyOn);if(countyOn)loadCountyTemps();drawCities()};$('tclose').onclick=function(){$('tickbox').hidden=true};
 $('lineform').addEventListener('submit',function(e){e.preventDefault();var t=$('line').value.trim();if(!t)return;ownLines.push(t.slice(0,160));ownLines=ownLines.slice(-10);store.set('ownLines',ownLines);$('line').value='';buildTicker();drawTicker()});
-$('full').onclick=function(){var d=FRAME?window.parent.document:document,e=d.documentElement;if(d.fullscreenElement)d.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen();else if(e.webkitRequestFullscreen)e.webkitRequestFullscreen()};
+/* Upright phones get "TV view": full screen and turned sideways, ready to mirror to a TV. */
+var tipT;function tip(t){$('tip').textContent=t;$('tip').hidden=false;clearTimeout(tipT);tipT=setTimeout(function(){$('tip').hidden=true},6000)}
+function upright(){return window.innerHeight>window.innerWidth}
+function fullLabel(){$('full').textContent=upright()?'TV view':'Full screen'}
+$('full').onclick=function(){
+ var w=FRAME?window.parent:window,d=w.document,e=d.documentElement,ask=e.requestFullscreen||e.webkitRequestFullscreen,turn=upright();
+ if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
+ if(!ask){tip(turn?'Turn your phone sideways for the TV view':'Add this page to your home screen for full screen');return}
+ var p=ask.call(e),o=w.screen.orientation;
+ if(turn){var by=function(){tip('Turn your phone sideways for the TV view')};if(p&&p.then&&o&&o.lock)p.then(function(){return o.lock('landscape')}).catch(by);else by()}};
 /* ---------- music: the songs in this repository's music folder, nothing on screen ---------- */
 var SONGS='https://api.github.com/repos/jordanclark1985/weather-channel/contents/music',audio=$('audio'),songs=store.get('songs')||[],song=null,musicOn=store.get('music')!=='off',soundBlocked=false,misses=0,hintT,missT;
 function musicButton(){$('mbtn').hidden=!songs.length;$('mbtn').textContent=musicOn?'Music off':'Music on'}
@@ -639,7 +648,7 @@ document.addEventListener('keydown',function(e){
 var idle;function wake(){document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(function(){document.body.classList.add('idle')},4000)}
 ['mousemove','touchstart','click'].forEach(function(n){document.addEventListener(n,wake)});
 var rs;function sized(){rootRem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16}
-window.addEventListener('resize',function(){sized();clearTimeout(rs);rs=setTimeout(function(){if(place){var b=map.getSize(),o=b.x+'x'+b.y;aim();b=map.getSize();if(b.x+'x'+b.y!==o){clearRadar();loadRadar()}loadCityTemps();buildTicker()}},300)});
+window.addEventListener('resize',function(){sized();fullLabel();clearTimeout(rs);rs=setTimeout(function(){if(place){var b=map.getSize(),o=b.x+'x'+b.y;aim();b=map.getSize();if(b.x+'x'+b.y!==o){clearRadar();loadRadar()}loadCityTemps();buildTicker()}},300)});
 function stayAwake(){if(navigator.wakeLock&&document.visibilityState==='visible')navigator.wakeLock.request('screen').catch(function(){})}
 document.addEventListener('visibilitychange',stayAwake);document.addEventListener('click',stayAwake);
 
@@ -687,7 +696,7 @@ else{var born=Date.now(),report=setInterval(function(){
  if(wx&&(late?player.has('past'):player.isReady())&&(late||player.has('future')&&(alertState!=='none'&&temps.length||!inUS(place))))window.parent.wxShell.ready(window)},500)}
 
 /* ---------- start ---------- */
-sized();wake();stayAwake();
+sized();fullLabel();wake();stayAwake();
 zoom=Math.max(5,Math.min(10,parseInt(params.get('zoom'),10)||store.get('zoom')||(window.innerWidth<1300?7:8)));
 map.setView([39,-96],5,{animate:false});
 var la=parseFloat(params.get('lat')),lo=parseFloat(params.get('lon')),q=params.get('q'),saved=store.get('place');
