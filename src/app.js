@@ -88,7 +88,7 @@ function pickCities(){
  var used=[{x:home.x,y:home.y}];shownCities=[];
  for(var i=0;i<CITIES.length&&shownCities.length<14;i++){
   var c=CITIES[i],p=map.latLngToContainerPoint([c[1],c[2]]),m=6*rem;
-  if(p.x<a.left+m||p.x>a.right-m||p.y<a.top+4*rem||p.y>a.bottom-3*rem)continue;
+  if(p.x<a.left+m||p.x>a.right-m||p.y<a.top+4*rem||p.y>a.bottom-(mu.width?8:3)*rem)continue;
   if(p.x>r.left-m&&p.x<r.right+m&&p.y>r.top-3*rem&&p.y<r.bottom+3*rem)continue;
   if(mu.width&&p.x>mu.left-m&&p.x<mu.right+m&&p.y>mu.top-3*rem&&p.y<mu.bottom+3*rem)continue;
   if(used.some(function(u){return Math.abs(u.x-p.x)<13*rem&&Math.abs(u.y-p.y)<8*rem}))continue;
@@ -425,43 +425,41 @@ $('unit').onclick=function(){store.set('units',metric?'imperial':'metric');param
 $('close').onclick=function(){$('setup').hidden=true};
 $('open').onclick=openSetup;
 $('full').onclick=function(){var d=document,e=d.documentElement;if(d.fullscreenElement)d.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen();else if(e.webkitRequestFullscreen)e.webkitRequestFullscreen()};
-/* ---------- music: Spotify's own player, started for you ---------- */
-var PLAYLIST='5KYRkpVucXhGRWvdB0lK7g',musicUsed=false,spotifyApi=null,music=null;
-/* Browsers block sound until something on the page has been pressed. After one press it may play, reloads included. */
+/* ---------- music: YouTube's own player ---------- */
+/* YouTube's rules: the player stays visible, uncovered and at least 200 pixels each way. */
+var VIDEO='j-prqnvaDgA',musicUsed=false,music=null;
+/* Browsers block sound until something on the page has been pressed. Until then the video runs muted. */
 function setMusic(on){
- var m=$('music');if(music){clearTimeout(music.hint);clearTimeout(music.plain);clearTimeout(music.end)}
+ var m=$('music');if(music){clearTimeout(music.check);clearInterval(music.save);if(music.yt&&music.yt.destroy)music.yt.destroy()}
  music=null;musicUsed=false;m.innerHTML='';m.className='music';m.hidden=!on;
  $('mbtn').setAttribute('aria-expanded',on);$('mbtn').textContent=on?'Close music':'Music';store.set('music',on?'on':'off');
  if(on){
-  var s=music={started:false,ctl:null};m.appendChild(el('p','','Press any button to start the music'));m.appendChild(el('div'));
-  s.plain=setTimeout(function(){plainPlayer(s)},15000);
-  if(spotifyApi)controlled(s);else if(!$('sp-api')){
-   window.onSpotifyIframeApiReady=function(a){spotifyApi=a;if(music)controlled(music)};
-   var t=document.createElement('script');t.id='sp-api';t.async=true;t.src='https://open.spotify.com/embed/iframe-api/v1';t.onerror=function(){t.parentNode.removeChild(t);if(music)plainPlayer(music)};document.head.appendChild(t)}}
+  music={};m.appendChild(el('p','','Press any button for sound'));m.appendChild(el('div'));
+  if(window.YT&&YT.Player)startVideo(music);else{
+   window.onYouTubeIframeAPIReady=function(){if(music)startVideo(music)};
+   if(!$('yt-api')){var t=document.createElement('script');t.id='yt-api';t.async=true;t.src='https://www.youtube.com/iframe_api';t.onerror=function(){t.parentNode.removeChild(t);setTimeout(function(){if(music&&!music.yt)setMusic(true)},MIN)};document.head.appendChild(t)}}}
  if(place){aim();loadCityTemps()}}
-function controlled(s){
- if(s!==music||s.ctl||s.isPlain)return;
- spotifyApi.createController($('music').lastChild,{uri:'spotify:playlist:'+PLAYLIST,width:'100%',height:80},function(c){
-  if(s!==music){c.destroy();return}
-  s.ctl=c;
-  c.addListener('ready',function(){clearTimeout(s.plain);if(s.ready)return;s.ready=true;c.play();s.hint=setTimeout(function(){if(s===music&&!s.started)$('music').className='music waiting'},5000)});
-  c.addListener('playback_update',function(e){
-   var d=e.data||{};if(s!==music)return;
-   if(!d.isPaused&&d.position>0){s.started=musicUsed=true;$('music').className='music';clearTimeout(s.end);s.end=0}
-   /* Stopped at the edge of a track, not mid-song, means the playlist ran out: start it over. */
-   else if(d.isPaused&&s.started&&d.duration>0&&(d.position===0||d.duration-d.position<1500)){if(!s.end)s.end=setTimeout(function(){s.end=0;if(s!==music)return;c.loadUri('spotify:playlist:'+PLAYLIST);setTimeout(function(){if(s===music)c.play()},3000)},20000)}
-   else if(d.isPaused){clearTimeout(s.end);s.end=0}})})}
-/* If Spotify's control script is unavailable, show the ordinary player, which needs its play button pressed. */
-function plainPlayer(s){
- if(s!==music||s.ready||s.isPlain)return;s.isPlain=true;clearTimeout(s.plain);if(s.ctl)s.ctl.destroy();
- var m=$('music'),f=document.createElement('iframe');m.innerHTML='';f.title='Spotify playlist';f.setAttribute('allow','autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');f.height=80;f.src='https://open.spotify.com/embed/playlist/'+PLAYLIST;m.appendChild(f)}
-function musicWaiting(){return music&&music.ready&&!music.started}
-function nudgeMusic(){if(musicWaiting())music.ctl.play()}
+function startVideo(s){
+ if(s!==music||s.yt)return;
+ var at=store.get('musicAt'),quiet=function(){if(s!==music||s.playing||s.waiting)return;s.waiting=true;$('music').className='music waiting';s.yt.mute();s.yt.playVideo()};
+ s.yt=new YT.Player($('music').lastChild,{width:'100%',height:'100%',videoId:VIDEO,
+  playerVars:{autoplay:1,playsinline:1,rel:0,loop:1,playlist:VIDEO,start:at>0?Math.floor(at):0,origin:location.origin},
+  events:{
+   onReady:function(){if(s!==music)return;s.yt.setVolume(100);s.yt.playVideo();s.check=setTimeout(quiet,5000);
+    s.save=setInterval(function(){if(s.playing)store.set('musicAt',s.yt.getCurrentTime())},15000)},
+   onAutoplayBlocked:quiet,
+   onStateChange:function(e){if(s!==music)return;s.playing=e.data===1;
+    if(s.playing&&!s.waiting)musicUsed=true;
+    if(e.data===0){store.set('musicAt',0);s.yt.seekTo(0);s.yt.playVideo()}},
+   /* A saved place past the end, a dropped connection and so on: try again from the start in 5 minutes. */
+   onError:function(){store.set('musicAt',0);setTimeout(function(){if(s===music)setMusic(true)},5*MIN)}}})}
+function soundWaiting(){return music&&music.waiting}
+function soundOn(){if(!soundWaiting())return;var s=music;s.waiting=false;musicUsed=true;$('music').className='music';s.yt.unMute();s.yt.setVolume(100);s.yt.playVideo()}
 $('mbtn').onclick=function(e){e.stopPropagation();setMusic($('music').hidden)};
-document.addEventListener('click',nudgeMusic);document.addEventListener('keydown',nudgeMusic);
-/* Reloads start the playlist from the top, so once music has played they wait for the 4 AM hour. */
+document.addEventListener('click',soundOn);document.addEventListener('keyup',soundOn);
+/* A reload interrupts the music, so once it has played with sound reloads wait for the 4 AM hour. */
 function musicHold(){return musicUsed&&new Date().getHours()!==4}
-window.addEventListener('blur',function(){setTimeout(function(){var a=document.activeElement;if(a&&a.tagName==='IFRAME')musicUsed=true},0)});
+window.addEventListener('blur',function(){setTimeout(function(){var a=document.activeElement;if(a&&a.tagName==='IFRAME'){musicUsed=true;if(music){music.waiting=false;$('music').className='music'}}},0)});
 setMusic(store.get('music')!=='off');
 function setZoom(z){z=Math.max(5,Math.min(10,z));if(z===zoom||!place)return;zoom=z;store.set('zoom',z);clearRadar();aim();loadRadar();loadCityTemps()}
 $('zin').onclick=function(){setZoom(zoom+1)};$('zout').onclick=function(){setZoom(zoom-1)};
@@ -475,7 +473,7 @@ document.addEventListener('keydown',function(e){
  if(k==='ArrowRight')renderSegment(1);else if(k==='ArrowLeft')renderSegment(-1);
  else if(k==='ArrowUp')setZoom(zoom+1);else if(k==='ArrowDown')setZoom(zoom-1);
  else if(k==='f'||k==='F')$('full').onclick();
- else if(k==='l'||k==='L'||(k==='Enter'&&document.activeElement===document.body&&!musicWaiting())){openSetup();e.preventDefault()}});
+ else if(k==='l'||k==='L'||(k==='Enter'&&document.activeElement===document.body&&!soundWaiting())){openSetup();e.preventDefault()}});
 var idle;function wake(){document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(function(){document.body.classList.add('idle')},4000)}
 ['mousemove','touchstart','click'].forEach(function(n){document.addEventListener(n,wake)});
 var rs;function sized(){rootRem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16}
