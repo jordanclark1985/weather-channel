@@ -1362,6 +1362,8 @@ var store={get:function(k){try{return JSON.parse(localStorage.getItem('wx.'+k))}
 var FRAME=params.get('frame')!==null&&window.parent!==window&&!!window.parent.wxShell,shown=!FRAME,retired=false;
 /* On a TV, Google Cast opens this same page with ?cast=1. */
 var RECEIVER=params.get('cast')!==null||FRAME&&!!window.parent.wxReceiver;
+/* Set here because music, which can start while this file is still loading, asks whether we are casting. */
+var CAST_ID='',CAST_NS='urn:x-cast:weather.channel',HOST=FRAME?window.parent:window;
 var place=null, wx=null, wxAt=0, wxFail=false, alerts=[], alertState='none', cityTemps=[], epoch=0;
 var metric=false, zoom=8;
 
@@ -2014,11 +2016,10 @@ function stayAwake(){if(navigator.wakeLock&&document.visibilityState==='visible'
 document.addEventListener('visibilitychange',stayAwake);document.addEventListener('click',stayAwake);
 
 /* ---------- pick up new versions of this page ---------- */
-var VERSION='87ced6890082';
+var VERSION='6f286c33df3d';
 /* ---------- casting ---------- */
 /* The phone's Cast button starts this page on the TV and sends it the phone's settings. The TV then runs on its own; what
    is changed on the phone while connected changes on the TV too. The id comes from Google's Cast developer console. */
-var CAST_ID='',CAST_NS='urn:x-cast:weather.channel',HOST=FRAME?window.parent:window;
 function casting(){return !!(HOST.wxCast&&HOST.wxCast.on())}
 function settings(){return{place:place,units:metric?'metric':'imperial',tickerOff:offKinds,ownLines:ownLines,counties:countyOn,music:musicOn}}
 function castSync(){if(shown&&!retired&&place&&casting())HOST.wxCast.send(settings())}
