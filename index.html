@@ -1000,12 +1000,8 @@ body.shell:after{display:none}
 .quest button[aria-pressed=true],#qextended{box-shadow:0 0 14px rgba(57,255,110,.55)}
 #qcard em{color:#35eaff}#qdays b,#qhours b{color:#39ff6e}#qhours>div:first-child b{color:inherit}#qextended{color:#02140a}
 #qdots i.on{background:#39ff6e}
-/* The artwork keeps its light and shade and takes its color from a pink-to-green sweep. */
-#qscene{filter:brightness(.74) contrast(1.22) saturate(1.3)}
-#qscene.dim{filter:brightness(.82) contrast(1.2) saturate(1.2)}
-#qscene.mist{filter:brightness(.7) contrast(.9) saturate(.8)}
-#qscene.mist.dim{filter:brightness(.7) contrast(.9) saturate(.8)}
-#qscene:after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(#ff2bd6,#00ffb0 55%,#19ff5a);mix-blend-mode:color;opacity:.82;pointer-events:none}
+/* The live weather scenes keep their own colors, with no scanlines over them. */
+body[data-quest=local]:after,body[data-quest=scenes]:after{display:none}
 #qhours>div:first-child svg{filter:brightness(.42)}
 </style></head>
 <body>
@@ -2085,7 +2081,7 @@ function stayAwake(){if(navigator.wakeLock&&document.visibilityState==='visible'
 document.addEventListener('visibilitychange',stayAwake);document.addEventListener('click',stayAwake);
 
 /* ---------- pick up new versions of this page ---------- */
-var VERSION='89b4815d5856';
+var VERSION='2837b644f05d';
 /* ---------- casting ---------- */
 /* The phone's Cast button starts this page on the TV and sends it the phone's settings. The TV then runs on its own; what
    is changed on the phone while connected changes on the TV too. The id comes from Google's Cast developer console. */

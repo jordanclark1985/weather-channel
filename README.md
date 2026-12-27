@@ -55,8 +55,8 @@ app is published there, it only works on TVs registered in the console. iPhone b
 
 ## Look
 
-The 80s sci-fi colors live in `src/theme.css` and the variables at the top of `src/style.css` and `src/quest.css`. Artwork is recolored
-by a pink-to-green layer; `art/usa-neon.webp` has it baked in (`art/usa.webp` is the original). Radar rain colors stay standard.
+The 80s sci-fi colors live in `src/theme.css` and the variables at the top of `src/style.css` and `src/quest.css`. The live weather
+scenes keep their original colors. The USA map uses `art/usa-neon.webp`, recolored from `art/usa.webp`. Radar rain colors stay standard.
 
 ## Ticker
 
