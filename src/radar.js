@@ -239,6 +239,7 @@ function RadarPlayer(map,pane,onShow){
  function loop(ts){
   if(stopped)return;requestAnimationFrame(loop);
   if(ts-lastT<30)return;var real=ts-lastT,dt=Math.min(.12,real/1000);lastT=ts;
+  var view=document.body.dataset.quest;if(view&&view!=='tv'&&view!=='radar')return; /* covered by a pixel screen */
   if(!frames.length||pos===null||(!gl&&!ctx))return;
   /* On a weak TV, draw fewer pixels rather than stutter. */
   slow=real>75&&real<1000?slow+1:Math.max(0,slow-1);if(slow>45&&quality>420){quality=Math.round(quality*.7);slow=0;self.resize()}

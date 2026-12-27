@@ -462,7 +462,6 @@ function renderSegment(step){
  $('pips').innerHTML='';list.forEach(function(s){$('pips').appendChild(el('i',s===segments[segIndex]?'on':''))})}
 
 /* ---------- ticker ---------- */
-var tx=0,tw=0,tickerDirty=false,lastT=0;
 function n0(){return Math.floor(Date.now()/3600000)*3600}
 function weatherItems(){
  var out=[],l=liveAlerts();
@@ -514,15 +513,17 @@ function loadScores(){
    return{id:String(e.id),at:Date.parse(e.date),state:e.status.type.state,done:/FINAL/.test(e.status.type.name),status:e.status.type.shortDetail||'',tbd:c.timeValid===false,home:t.home,away:t.away}
   }).filter(function(g){return g.home&&g.away&&g.home.name!=='TBD'&&g.away.name!=='TBD'});
   var first=!scoreGot;scoreGot=Date.now();
-  var by={},moved=false;games.forEach(function(g){by[g.id]=g});
-  [].forEach.call($('run').querySelectorAll('[data-g]'),function(n){var g=by[n.getAttribute('data-g')],t=g&&gameText(g);if(t&&n.lastChild.nodeValue!==t){n.firstChild.textContent=g.state==='in'?'NFL live':'NFL';n.lastChild.nodeValue=t;moved=true}});
-  if(moved)tw=$('run').offsetWidth;
-  /* the first scores join the pass already running, off to the right, rather than wait minutes for the next one */
-  if(first&&shown&&games.length&&!$('run').querySelector('[data-g]'))joinScores()}).catch(function(){})}
-function joinScores(){
- var r=$('run'),edge=r.parentNode.offsetWidth;if(liveAlerts().some(urgent))return;
- var later=[].filter.call(r.children,function(n){return n.offsetLeft+tx>edge});
- scoreItems().forEach(function(t){r.insertBefore(tickerNode(t),later.length?later[Math.floor(Math.random()*later.length)]:null)});tw=r.offsetWidth}
+  var by={};games.forEach(function(g){by[g.id]=g});pieces.forEach(function(p,i){[].forEach.call(p.n.querySelectorAll('[data-g]'),function(n){rescore(p,i,n,by[n.getAttribute('data-g')])})});
+  if(first&&queue.length&&!liveAlerts().some(urgent)&&!queue.some(function(t){return t.id}))scoreItems().forEach(function(t){queue.splice(Math.floor(Math.random()*(queue.length+1)),0,t)})}).catch(function(){})}
+/* Change a score in place without nudging anything in view: hold its width, and if it needs more room than it has, either move
+   the text still waiting off screen or leave it for the next pass. */
+function rescore(p,i,n,g){
+ var t=g&&gameText(g),was=n.lastChild.nodeValue;if(!t||was===t)return;
+ var r=n.getBoundingClientRect(),label=n.firstChild.textContent;if(r.right<0)return;
+ n.style.minWidth=r.width+'px';n.firstChild.textContent=g.state==='in'?'NFL live':'NFL';n.lastChild.nodeValue=t;
+ var more=p.n.offsetWidth-p.w;if(more<=0)return;
+ if(r.right<$('ticker').getBoundingClientRect().right){n.firstChild.textContent=label;n.lastChild.nodeValue=was;return}
+ p.w+=more;pieces.slice(i+1).forEach(function(q){var x=pieceAt(q)+more;if(q.go)q.go.cancel();q.n.style.transition='none';slide(q,x)})}
 function gameText(g){
  var a=g.away,h=g.home;
  if(g.state==='pre')return a.name+' at '+h.name+', '+(g.tbd?fmt(g.at/1000,{weekday:'short'})+', time to be set':fmt(g.at/1000,{weekday:'short',hour:'numeric',minute:'2-digit'}));
@@ -533,7 +534,8 @@ function scoreItems(){
  var n=Date.now(),pick=function(st){return games.filter(function(g){return g.state===st}).sort(function(a,b){return a.at-b.at})};
  if(!ticks('nfl'))return[];
  var l=(n-scoreGot<10*MIN?pick('in'):[]).concat(pick('post').filter(function(g){return n-g.at<4*864e5}).reverse(),pick('pre').filter(function(g){return g.at>n-6*36e5&&g.at-n<8*864e5}).slice(0,5));
- return l.map(function(g,i){return{label:g.state==='in'?'NFL live':'NFL',text:gameText(g),id:g.id}})}
+ return l.map(scoreItem)}
+function scoreItem(g){return{label:g.state==='in'?'NFL live':'NFL',text:gameText(g),id:g.id}}
 function headlines(k){
  var l=[];Fun.news[k].forEach(function(s){(news[s[1]]||[]).forEach(function(p){if(Date.now()-p.at<21*864e5)l.push({text:p.text+' ('+s[0]+')',at:p.at})})});
  return l.sort(function(a,b){return b.at-a.at}).slice(0,12).map(function(x){return x.text})}
@@ -560,16 +562,38 @@ function tickerItems(){
 function kind(t){return t.id?'nfl':t.label||'weather'}
 function longDay(t){return fmt(t+43200,{weekday:'long',month:'short',day:'numeric'})}
 function tickerNode(t){var n=el('span','',t.label?'':t.text);if(t.id)n.setAttribute('data-g',t.id);if(t.label){n.appendChild(el('b','',t.label));n.appendChild(document.createTextNode(t.text))}return n}
+/* The ticker is a chain of short pieces. Each gets one long, steady slide that the browser's graphics layer runs by itself,
+   so the text keeps gliding while the page is busy drawing radar. Nothing that is in view is ever moved by hand. */
+var pieces=[],queue=[],queueHad='',pace=120;
+function timeNow(){return document.timeline&&document.timeline.currentTime!=null?document.timeline.currentTime:performance.now()}
+function pieceAt(p){return p.x-pace*(timeNow()-p.t)/1000}
+function edge(){return $('ticker').querySelector('.run').offsetWidth}
+function tag(){var l=liveAlerts(),u=l.some(urgent);$('ticker').className='ticker'+(u?' severe':'');$('tag').textContent=u?'Warning':l.length?'Alert':'Now'}
+function slide(p,x){
+ p.x=x;p.t=timeNow();p.w=p.n.offsetWidth;var far=x+p.w+edge()*2,to=function(v){return'translate3d('+v+'px,0,0)'};
+ if(p.n.animate&&document.timeline){p.go=p.n.animate([{transform:to(x)},{transform:to(x-far)}],{duration:far/pace*1000,fill:'both'});p.go.startTime=p.t}
+ else{p.n.style.transform=to(x);p.n.offsetWidth;p.n.style.transition='transform '+far/pace+'s linear';p.n.style.transform=to(x-far)}}
+function addPiece(fill,x){var p={n:el('div','piece','')};fill(p.n);$('run').appendChild(p.n);slide(p,x);pieces.push(p);return p}
+function drop(p){if(p.go)p.go.cancel();if(p.n.parentNode)p.n.parentNode.removeChild(p.n)}
+function had(){return(wx?1:0)+alertState+liveAlerts().map(function(a){return a.event+a.ends}).join()}
+function nextItems(n){
+ var o=[];if(!queue.length){queue=tickerItems();queueHad=had()}
+ while(o.length<n&&queue.length){var t=queue.shift();if(t.id){var g=games.filter(function(x){return x.id===t.id})[0];if(!g)continue;t=scoreItem(g)}o.push(t)}
+ return o}
+/* Keep text coming for several seconds beyond the right edge, and clear away what has left on the left. */
+function flow(){
+ if(retired||!place)return;var w=edge();if(!w)return;
+ pieces=pieces.filter(function(p){if(pieceAt(p)+p.w>-60)return true;drop(p);return false});
+ for(var i=0;i<12;i++){
+  var last=pieces[pieces.length-1],end=last?pieceAt(last)+last.w:w;if(end>w+pace*7)break;
+  var items=nextItems(6);if(!items.length)continue;
+  addPiece(function(n){items.forEach(function(t){n.appendChild(tickerNode(t))})},Math.max(end,w))}}
 function buildTicker(){
- tickerDirty=false;var r=$('run');r.innerHTML='';tickerItems().forEach(function(t){r.appendChild(tickerNode(t))});
- var l=liveAlerts(),u=l.some(urgent);$('ticker').className='ticker'+(u?' severe':'');$('tag').textContent=u?'Warning':l.length?'Alert':'Now';
- tw=r.offsetWidth;tx=r.parentNode.offsetWidth}
-function refreshTicker(now){if(now||tw<$('run').parentNode.offsetWidth)buildTicker();else tickerDirty=true}
-function scroll(t){
- if(retired)return;
- var dt=Math.min(100,t-lastT);lastT=t;tx-=dt/1000*TICKER_REM_PER_SEC*parseFloat(rootRem);
- if(tx<-tw)buildTicker();
- $('run').style.transform='translate3d('+tx.toFixed(1)+'px,0,0)';requestAnimationFrame(scroll)}
+ pieces.forEach(drop);pieces=[];queue=[];tag();
+ /* a whole number of screen dots per frame keeps the letters crisp and the glide even */
+ var d=window.devicePixelRatio||1;pace=Math.max(1,Math.round(TICKER_REM_PER_SEC*rootRem*d/60))*60/d;flow()}
+function refreshTicker(now){if(now)buildTicker();else{tag();if(had()!==queueHad)queue=[]}}
+setInterval(flow,500);
 var rootRem=16;
 
 /* ---------- clock and schedule ---------- */
@@ -753,13 +777,15 @@ else if(!FRAME&&CAST_ID){
    weather and temperatures it takes over the ticker, panel and radar position, and fades in. The page itself never reloads,
    so full screen and sound survive. */
 window.wxApp={view:function(){return page},version:VERSION,apply:applySettings,cast:castChanged,busy:function(){return !!dialog()},zoom:function(){return zoom},
- state:function(){return{run:$('run').innerHTML,tx:tx,ticker:$('ticker').className,tag:$('tag').textContent,seg:segments[segIndex].title,segAt:segAt,radar:player.state()}},
+ state:function(){return{pieces:pieces.map(function(p){return{html:p.n.innerHTML,x:pieceAt(p)}}),ticker:$('ticker').className,tag:$('tag').textContent,seg:segments[segIndex].title,segAt:segAt,radar:player.state()}},
  quiet:function(){keepPlace();shown=false;audio.pause()},
  adopt:function(s){
-  $('run').innerHTML=s.run;$('ticker').className=s.ticker;$('tag').textContent=s.tag;tw=$('run').offsetWidth;tx=s.tx;tickerDirty=true;
+  buildTicker();$('ticker').className=s.ticker;$('tag').textContent=s.tag;
+  var l=s.pieces||(s.run?[{html:s.run,x:s.tx}]:[]); /* the second form comes from versions before the chain */
+  if(l.length){pieces.forEach(drop);pieces=[];queue=[];l.forEach(function(q){addPiece(function(n){n.innerHTML=q.html},q.x)});flow()}
   segments.forEach(function(x,i){if(x.title===s.seg)segIndex=i});renderSegment();$('seg').classList.remove('enter');segAt=s.segAt;
   player.adopt(s.radar);shown=true;if(HOST.wxCast)castButton(HOST.wxCast.state());musicOn=store.get('music')==='on';musicButton();var w=store.get('musicAt')||{};playSong(w.song,w.at)},
- retire:function(){retired=true;musicOn=false;epoch++;place=null;wx=null;hist={};temps=[];news={};player.stop();audio.removeAttribute('src');$('run').innerHTML='';document.body.classList.add('shell')}};
+ retire:function(){retired=true;musicOn=false;epoch++;place=null;wx=null;hist={};temps=[];news={};player.stop();audio.removeAttribute('src');pieces.forEach(drop);pieces=[];document.body.classList.add('shell')}};
 var screen={app:window.wxApp,frame:null,v:VERSION,since:Date.now()},next=null,tries=0;
 function prepare(v){
  if(next)return;
@@ -799,6 +825,6 @@ if(isFinite(la)&&isFinite(lo)&&Math.abs(la)<=85&&Math.abs(lo)<=180)go({name:para
 else if(q)search(q).then(function(r){if(r[0])go(r[0]);else{$('q').value=q;openSetup();$('msg').textContent='No match for “'+q+'”.'}},function(){if(saved)go(saved);else{$('q').value=q;openSetup();$('msg').textContent='Search is not answering. Try again in a moment.'}});
 else if(RECEIVER&&!saved)setTimeout(function(){if(!place)go(DEFAULT_PLACE)},6000); /* the phone is about to say where */
 else go(saved||DEFAULT_PLACE);
-questStart();tick();setInterval(tick,1000);requestAnimationFrame(function(t){lastT=t;buildTicker();scroll(t)});
+questStart();tick();setInterval(tick,1000);buildTicker();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(place){aim();loadCityTemps();buildTicker()}});
 })();

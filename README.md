@@ -60,7 +60,7 @@ scenes keep their original colors. The USA map uses `art/usa-neon.webp`, recolor
 
 ## Ticker
 
-After any alerts, items run in random order, reshuffled each pass.
+After any alerts, items run in random order, reshuffled each pass. The text is moved by the browser's graphics layer, not by script, so it keeps gliding while the page is busy.
 
 The **Ticker** button chooses what scrolls along the bottom and adds your own messages, which stay on that screen.
 Headlines come straight from beer and whiskey sites every 30 minutes (`news` in `src/fun.js`); jokes and facts are in
