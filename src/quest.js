@@ -76,8 +76,9 @@ function installDrawer(){
 function questPage(p){
  if(['local','usa','days','storm','history','tv','radar','scenes'].indexOf(p)<0)p='local';
  if(RECEIVER)p='tv';
- var adjust=(page==='radar')!==(p==='radar');
+ var adjust=(page==='radar')!==(p==='radar'),bar=(page==='tv')!==(p==='tv');
  page=p;document.body.dataset.quest=p;
+ if(bar&&place)buildTicker(); /* the two designs size it differently */
  if(drawerOpen)setDrawer(false);
  $('qnav').hidden=p==='tv';$('qreturn').hidden=p!=='tv'||RECEIVER;
  $('qview').hidden=p==='tv'||p==='radar';$('qcontrols').hidden=p!=='radar';
@@ -142,7 +143,7 @@ function questStart(){
   if(drawerOpen&&b&&b!==$('qmore'))setDrawer(false)
  });
  installDrawer();
- $('qloc').onclick=openSetup;$('qfull').onclick=function(){$('full').click()};
+ $('qloc').onclick=openSetup;$('qtick').onclick=openTicker;$('qfull').onclick=function(){$('full').click()};
  $('qplus').onclick=function(){setZoom(zoom+1)};$('qminus').onclick=function(){setZoom(zoom-1)};
  $('qtemps').onclick=function(){questTemps=!questTemps;if(questTemps&&!countyOn){countyOn=true;loadCountyTemps()}drawCities();questDraw()};
  $('qscrub').oninput=function(){player.scrubQuest(+this.value/1000);questDraw()};

@@ -1,6 +1,6 @@
 @font-face{font-family:Quest;src:asset(pixelify-sans-latin-700-normal.woff2);font-weight:700;font-display:swap;
 /* Not the digits: its 5 reads as S and its 2 as 8. */unicode-range:U+0000-002F,U+003A-FFFF}
-:root{--qnav:clamp(49px,9vh,110px);--qbar:clamp(76px,15vh,180px);--gold:#ffda24;--navy:#100d38;--rim:#928aff;--notice:0px;--dots:0px}
+:root{--qnav:clamp(49px,9vh,110px);--qbar:clamp(76px,15vh,180px);--gold:#ffda24;--navy:#100d38;--rim:#928aff;--notice:0px;--dots:0px;--tick:clamp(30px,5.6vh,72px)}
 body.qwarn{--notice:40px}
 .quest,body[data-quest=radar] .radar{font:700 clamp(16px,1.8vw,48px)/1.1 Quest,"Barlow Semi Condensed",sans-serif;color:#fff8eb}
 .quest button,button.quest,#qcard,#qmenu,#qcontent article,body[data-quest=radar] .radar{
@@ -30,7 +30,7 @@ body.qwarn{--notice:40px}
 #qalert{position:absolute;top:var(--qnav);left:0;width:100%;height:40px;background:#a21627;color:white;border:2px solid salmon;font-size:18px;z-index:11;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #qreturn{position:absolute;z-index:9;top:.3em;left:50%;transform:translateX(-50%);font-size:16px}
 .idle #qreturn:not(:focus){opacity:0}
-#qview{position:absolute;touch-action:pan-y;inset:calc(var(--qnav) + var(--notice) + var(--dots)) 0 0;z-index:10;overflow:hidden;background:#12205c}
+#qview{position:absolute;touch-action:pan-y;inset:calc(var(--qnav) + var(--notice) + var(--dots)) 0 var(--tick);z-index:10;overflow:hidden;background:#12205c}
 #qscene,#qparticles,#qcontent{position:absolute;inset:0}
 #qscene{background:center 56%/cover asset(river.webp)}
 #qscene.winter{background-image:asset(winter.webp)}
@@ -77,8 +77,8 @@ body.qwarn{--notice:40px}
 #qdays svg,#qdays b{display:block;margin:auto}
 #qdays b{color:var(--gold);font-size:1.3em}
 body[data-quest]:not([data-quest=tv]){cursor:auto}
-body[data-quest]:not([data-quest=tv])>:is(.tools,.place,.panel,.homebox,.ticker,.strip,.key,.hint){visibility:hidden}
-body[data-quest=radar] .radar{top:auto;bottom:0;left:0;width:100%;padding:.45em 3vw}
+body[data-quest]:not([data-quest=tv])>:is(.tools,.place,.panel,.homebox,.strip,.key,.hint){visibility:hidden}
+body[data-quest=radar] .radar{top:auto;bottom:var(--tick);left:0;width:100%;padding:.45em 3vw}
 body[data-quest=radar] .radar .top{font-size:clamp(16px,1.8vw,40px)}
 body[data-quest=radar] .credit{left:0;right:auto;top:calc(var(--qnav) + var(--notice) + var(--dots));bottom:auto;background:#100d38dd;padding:4px;font-size:clamp(12px,1vw,20px);max-width:80%}
 body[data-quest=radar] .legend{font-size:clamp(13px,1.2vw,26px)}
@@ -144,7 +144,7 @@ body[data-quest=radar] #qtimeline{display:flex;gap:1em;align-items:center;font-s
 @media(max-width:720px) and (orientation:portrait){#qreturn{top:6px;bottom:auto}}
 @media(max-height:500px) and (orientation:landscape){
  #qreturn{top:12vh;font-size:13px}
- :root{--dots:10px;--qnav:42px;--qbar:62px}body.qwarn{--notice:26px}#qalert{height:26px;font-size:15px}
+ :root{--dots:10px;--qnav:42px;--qbar:62px;--tick:26px}body.qwarn{--notice:26px}#qalert{height:26px;font-size:15px}
  #qnav button{min-height:30px;padding:0 .7em}#qnav strong{font-size:19px}
  #qcard{display:grid;grid-template-columns:auto auto;gap:0 14px;align-items:center;width:auto;max-width:62%;top:6px;max-height:calc(100% - var(--qbar) - 12px);padding:.35em .7em}
  #qcard .qname{padding:0}#qcard .qbig{border:0;font-size:30px}#qcard h2{font-size:17px;margin:0}#qcard p,#qcard small{padding:.25em 0;min-width:0}#qcard button:last-child{padding:.3em .5em}
@@ -152,3 +152,11 @@ body[data-quest=radar] #qtimeline{display:flex;gap:1em;align-items:center;font-s
  #qdays{grid-template-columns:repeat(4,1fr);gap:5px;font-size:13px}#qdays div{padding:3px}#qdays svg{width:26px;height:26px}
  body[data-quest=radar] .credit{font-size:10px}#qcontrols button{min-height:36px}
 }
+/* The ticker runs along the bottom of every pixel screen, under the forecast. */
+body[data-quest]:not([data-quest=tv]) .ticker{height:var(--tick);background:linear-gradient(#191446,#09072a);color:#fff8eb;border-top:3px solid var(--rim);z-index:11}
+body[data-quest]:not([data-quest=tv]) .ticker .tag{font:700 calc(var(--tick)*.52)/1 Quest,"Barlow Semi Condensed",sans-serif;background:linear-gradient(#ffe950,#ffb700);color:#140d37;padding:0 .7em}
+body[data-quest]:not([data-quest=tv]) .ticker .run div{height:100%;font-size:calc(var(--tick)*.58)}
+body[data-quest]:not([data-quest=tv]) .ticker .run span{margin-right:2em}
+body[data-quest]:not([data-quest=tv]) .ticker .run span b{color:var(--gold);margin-right:.4em}
+body[data-quest]:not([data-quest=tv]) .ticker.severe{background:#a21627}
+body[data-quest]:not([data-quest=tv]) .ticker.severe .tag{background:#fff;color:#a21627}

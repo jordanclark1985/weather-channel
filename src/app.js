@@ -488,7 +488,7 @@ function weatherItems(){
  if(!out.length)out.push(wxFail?'Waiting for the weather service to answer':'Getting the latest weather');
  return out}
 /* ---------- what the ticker carries besides the weather ---------- */
-var KINDS=[['words','Written forecast'],['roads','Roads and measured snow'],['cities','Nearby cities'],['beer','Beer news'],['whiskey','Whiskey news'],['prices','Whiskey prices'],['jokes','Jokes'],['facts','Beer and whiskey facts'],['day','On this day'],['moon','Moon and countdowns']];
+var KINDS=[['words','Written forecast'],['roads','Roads and measured snow'],['cities','Nearby cities'],['nfl','NFL scores'],['beer','Beer news'],['whiskey','Whiskey news'],['prices','Whiskey prices'],['jokes','Jokes'],['facts','Beer and whiskey facts'],['day','On this day'],['moon','Moon and countdowns']];
 var offKinds=store.get('tickerOff')||[],ownLines=store.get('ownLines')||[],news=store.get('news')||{},turn={},NEWS_MS=30*MIN,newsAt=0;
 var jokes=Fun.shuffle(Fun.jokes,Math.floor(Date.now()/864e5)),facts=Fun.shuffle(Fun.facts,Math.floor(Date.now()/864e5)+7),bottles=Fun.shuffle(PRICES.list,Math.floor(Date.now()/864e5)+3);
 function ticks(k){return offKinds.indexOf(k)<0}
@@ -503,6 +503,37 @@ function loadNews(){
    store.set('news',news)}).catch(function(){})})});
  if(ticks('day')){var d=new Date(),k=('0'+(d.getMonth()+1)).slice(-2)+'/'+('0'+d.getDate()).slice(-2);
   if(!news.day||news.day.k!==k)getJSON('https://en.wikipedia.org/api/rest_v1/feed/onthisday/selected/'+k).then(function(j){news.day={k:k,list:j.selected.map(function(x){return x.year+': '+plain(x.text)}).filter(function(t){return t.length<190})};store.set('news',news)}).catch(function(){})}}
+/* NFL: every half minute while a game is on, otherwise every ten. A score on screen changes where it stands. */
+var games=[],scoreAt=0,scoreGot=0;
+function gameOn(){var n=Date.now();return games.some(function(g){return g.state==='in'||g.state==='pre'&&n>g.at-5*MIN&&n<g.at+240*MIN})}
+function loadScores(){
+ scoreAt=Date.now();
+ getJSON('https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard').then(function(j){
+  games=(j.events||[]).map(function(e){
+   var c=e.competitions[0],t={};c.competitors.forEach(function(x){t[x.homeAway]={name:x.team.shortDisplayName||x.team.displayName,score:x.score}});
+   return{id:String(e.id),at:Date.parse(e.date),state:e.status.type.state,done:/FINAL/.test(e.status.type.name),status:e.status.type.shortDetail||'',tbd:c.timeValid===false,home:t.home,away:t.away}
+  }).filter(function(g){return g.home&&g.away&&g.home.name!=='TBD'&&g.away.name!=='TBD'});
+  var first=!scoreGot;scoreGot=Date.now();
+  var by={},moved=false;games.forEach(function(g){by[g.id]=g});
+  [].forEach.call($('run').querySelectorAll('[data-g]'),function(n){var g=by[n.getAttribute('data-g')],t=g&&gameText(g);if(t&&n.lastChild.nodeValue!==t){n.lastChild.nodeValue=t;moved=true}});
+  if(moved)tw=$('run').offsetWidth;
+  /* the first scores join the pass already running, off to the right, rather than wait minutes for the next one */
+  if(first&&shown&&games.length&&!$('run').querySelector('[data-g]'))joinScores()}).catch(function(){})}
+function joinScores(){
+ var r=$('run'),edge=r.parentNode.offsetWidth,at=null;if(liveAlerts().some(urgent))return;
+ [].some.call(r.children,function(n){if(n.offsetLeft+tx>edge){at=n;return true}});
+ scoreItems().forEach(function(t){r.insertBefore(tickerNode(t),at)});tw=r.offsetWidth}
+function gameText(g){
+ var a=g.away,h=g.home;
+ if(g.state==='pre')return a.name+' at '+h.name+', '+(g.tbd?fmt(g.at/1000,{weekday:'short'})+', time to be set':fmt(g.at/1000,{weekday:'short',hour:'numeric',minute:'2-digit'}));
+ if(g.state==='post'&&!g.done)return a.name+' at '+h.name+': '+g.status.toLowerCase();
+ var top=+h.score>+a.score?h:a,low=top===h?a:h;return top.name+' '+top.score+', '+low.name+' '+low.score+' ('+g.status+')'}
+/* Games being played, then finished ones from the last few days, then a few still to come. */
+function scoreItems(){
+ var n=Date.now(),pick=function(st){return games.filter(function(g){return g.state===st}).sort(function(a,b){return a.at-b.at})};
+ if(!ticks('nfl'))return[];
+ var l=(n-scoreGot<10*MIN?pick('in'):[]).concat(pick('post').filter(function(g){return n-g.at<4*864e5}).reverse(),pick('pre').filter(function(g){return g.at>n-6*36e5&&g.at-n<8*864e5}).slice(0,5));
+ return l.map(function(g,i){return{label:i?'':g.state==='in'?'NFL live':'NFL',text:gameText(g),id:g.id}})}
 function headlines(k){
  var l=[];Fun.news[k].forEach(function(s){(news[s[1]]||[]).forEach(function(p){if(Date.now()-p.at<21*864e5)l.push({text:p.text+' ('+s[0]+')',at:p.at})})});
  return l.sort(function(a,b){return b.at-a.at}).slice(0,12).map(function(x){return x.text})}
@@ -522,12 +553,13 @@ function extraItems(){
 function tickerItems(){
  var w=weatherItems().map(function(t){return{label:'',text:t}});
  if(liveAlerts().some(urgent))return w; /* warnings: weather only */
- var x=extraItems(),out=[],lead=liveAlerts().length+(wx?3:0),step=Math.max(1,x.length/Math.max(1,w.length-lead)),due=0;
- w.forEach(function(t,i){out.push(t);if(i>=lead-1){due+=step;while(due>=1&&x.length){out.push(x.shift());due--}}});
+ var x=extraItems(),nfl=scoreItems(),out=[],lead=liveAlerts().length+(wx?3:0),step=Math.max(1,x.length/Math.max(1,w.length-lead)),due=0;
+ w.forEach(function(t,i){out.push(t);if(nfl.length&&(i>=lead-1||i===w.length-1)){out=out.concat(nfl);nfl=[]}if(i>=lead-1){due+=step;while(due>=1&&x.length){out.push(x.shift());due--}}});
  return out.concat(x)}
 function longDay(t){return fmt(t+43200,{weekday:'long',month:'short',day:'numeric'})}
+function tickerNode(t){var n=el('span','',t.label?'':t.text);if(t.id)n.setAttribute('data-g',t.id);if(t.label){n.appendChild(el('b','',t.label));n.appendChild(document.createTextNode(t.text))}return n}
 function buildTicker(){
- tickerDirty=false;var r=$('run');r.innerHTML='';tickerItems().forEach(function(t){var n=el('span','',t.label?'':t.text);if(t.label){n.appendChild(el('b','',t.label));n.appendChild(document.createTextNode(t.text))}r.appendChild(n)});
+ tickerDirty=false;var r=$('run');r.innerHTML='';tickerItems().forEach(function(t){r.appendChild(tickerNode(t))});
  var l=liveAlerts(),u=l.some(urgent);$('ticker').className='ticker'+(u?' severe':'');$('tag').textContent=u?'Warning':l.length?'Alert':'Now';
  tw=r.offsetWidth;tx=r.parentNode.offsetWidth}
 function refreshTicker(now){if(now||tw<$('run').parentNode.offsetWidth)buildTicker();else tickerDirty=true}
@@ -550,6 +582,7 @@ function tick(){
  if(n-tempAt>TEMP_MS)loadCountyTemps();if(temps.length&&n-minuteAt>MIN)nowcast();
  if(n-textTry>TEXT_MS)loadText();
  if(n-newsAt>NEWS_MS)loadNews();
+ if(ticks('nfl')&&!document.hidden&&n-scoreAt>(gameOn()?MIN/2:10*MIN))loadScores();
  if(n-homeAt>MIN){homeAt=n;drawHome()}
  if(n-alertTry>ALERT_MS)loadAlerts();
  if(futureAt&&n-futureAt>FUTURE_MS)loadFuture();
@@ -571,7 +604,7 @@ function openTicker(){drawTicker();$('tickbox').hidden=false;$('kinds').firstChi
 function drawTicker(){
  var k=$('kinds');k.innerHTML='';
  KINDS.forEach(function(x){var on=ticks(x[0]),b=el('button',on?'on':'');b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-checked',on);b.appendChild(el('span','',x[1]));b.appendChild(el('i','',on?'On':'Off'));
-  b.onclick=function(){on=!on;offKinds=offKinds.filter(function(o){return o!==x[0]});if(!on)offKinds.push(x[0]);store.set('tickerOff',offKinds);castSync();b.className=on?'on':'';b.setAttribute('aria-checked',on);b.lastChild.textContent=on?'On':'Off';if(on)loadNews();buildTicker()};k.appendChild(b)});
+  b.onclick=function(){on=!on;offKinds=offKinds.filter(function(o){return o!==x[0]});if(!on)offKinds.push(x[0]);store.set('tickerOff',offKinds);castSync();b.className=on?'on':'';b.setAttribute('aria-checked',on);b.lastChild.textContent=on?'On':'Off';if(on){loadNews();if(x[0]==='nfl')loadScores()}buildTicker()};k.appendChild(b)});
  var o=$('own');o.innerHTML='';
  ownLines.forEach(function(t,i){var r=el('div'),b=el('button','','Remove');r.appendChild(el('span','',t));b.type='button';b.setAttribute('aria-label','Remove: '+t);b.onclick=function(){ownLines.splice(i,1);store.set('ownLines',ownLines);castSync();buildTicker();drawTicker();$('line').focus()};r.appendChild(b);o.appendChild(r)})}
 function dialog(){return!$('setup').hidden?$('setup'):!$('tickbox').hidden?$('tickbox'):null}
