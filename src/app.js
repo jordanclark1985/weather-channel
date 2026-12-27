@@ -41,23 +41,23 @@ function describe(c,day){
  var m={0:day?'Sunny':'Clear',1:day?'Mostly sunny':'Mostly clear',2:'Partly cloudy',3:'Cloudy',45:'Fog',48:'Freezing fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',56:'Freezing drizzle',57:'Freezing drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Heavy freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Light showers',81:'Showers',82:'Heavy showers',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorms',96:'Storms with hail',99:'Storms with heavy hail'};
  return m[c]||'Conditions unavailable'}
 function icon(c,day){
- var sun='<circle cx="CX" cy="CY" r="R" fill="#f7b733"/>', cloud='<path d="M17 45a10 10 0 0 1 0-20 14 14 0 0 1 27-3 11.5 11.5 0 0 1 3 23z" fill="FILL"/>';
+ var sun='<circle cx="CX" cy="CY" r="R" fill="#f2ff3d"/>', cloud='<path d="M17 45a10 10 0 0 1 0-20 14 14 0 0 1 27-3 11.5 11.5 0 0 1 3 23z" fill="FILL"/>';
  function orb(x,y,r,rays){
-  if(!day)return '<path d="M'+(x+r*.35)+' '+(y-r)+'a'+r+' '+r+' 0 1 0 '+(r*.75)+' '+(r*1.35)+'a'+(r*.85)+' '+(r*.85)+' 0 0 1 '+(-r*.75)+' '+(-r*1.35)+'z" fill="#f3e3b0"/>';
+  if(!day)return '<path d="M'+(x+r*.35)+' '+(y-r)+'a'+r+' '+r+' 0 1 0 '+(r*.75)+' '+(r*1.35)+'a'+(r*.85)+' '+(r*.85)+' 0 0 1 '+(-r*.75)+' '+(-r*1.35)+'z" fill="#e6ff9c"/>';
   var s=sun.replace('CX',x).replace('CY',y).replace('R',r);
-  if(rays)for(var i=0;i<8;i++){var a=i*Math.PI/4,q=Math.cos(a),w=Math.sin(a);s+='<path d="M'+(x+q*(r+5))+' '+(y+w*(r+5))+'L'+(x+q*(r+11))+' '+(y+w*(r+11))+'" stroke="#f7b733" stroke-width="4" stroke-linecap="round"/>'}
+  if(rays)for(var i=0;i<8;i++){var a=i*Math.PI/4,q=Math.cos(a),w=Math.sin(a);s+='<path d="M'+(x+q*(r+5))+' '+(y+w*(r+5))+'L'+(x+q*(r+11))+' '+(y+w*(r+11))+'" stroke="#f2ff3d" stroke-width="4" stroke-linecap="round"/>'}
   return s}
  function drops(col,n){var s='';for(var i=0;i<n;i++)s+='<path d="M'+(20+i*11)+' 49l-4 9" stroke="'+col+'" stroke-width="3.6" stroke-linecap="round"/>';return s}
  function flakes(){return [18,31,44].map(function(x,i){return '<circle cx="'+x+'" cy="'+(i%2?58:52)+'" r="3" fill="#fff"/>'}).join('')}
- var pale=cloud.replace('FILL','#d5dfe4'),dark=cloud.replace('FILL','#8fa3ae'),b;
+ var pale=cloud.replace('FILL','#c6ffdc'),dark=cloud.replace('FILL','#57a97c'),b;
  if(c<=1)b=orb(32,32,14,true);
  else if(c===2)b=orb(43,20,12,false)+pale;
  else if(c===3)b='<g transform="translate(9 -7) scale(.9)">'+dark+'</g>'+pale;
- else if(c===45||c===48)b='<g stroke="#d5dfe4" stroke-width="5" stroke-linecap="round"><path d="M12 20h36M18 32h36M10 44h38"/></g>';
+ else if(c===45||c===48)b='<g stroke="#c6ffdc" stroke-width="5" stroke-linecap="round"><path d="M12 20h36M18 32h36M10 44h38"/></g>';
  else if((c>=71&&c<=77)||c===85||c===86)b=pale+flakes();
- else if(c>=95)b=dark+'<path d="M33 40l-9 13h7l-3 11 12-15h-7l4-9z" fill="#f7b733"/>';
- else if(c===56||c===57||c===66||c===67)b=pale+drops('#8fcfe2',2)+'<circle cx="43" cy="54" r="3" fill="#fff"/>';
- else b=((c===65||c===82)?dark:pale)+drops('#8fcfe2',c<60||c===61||c===80?2:3);
+ else if(c>=95)b=dark+'<path d="M33 40l-9 13h7l-3 11 12-15h-7l4-9z" fill="#f2ff3d"/>';
+ else if(c===56||c===57||c===66||c===67)b=pale+drops('#35eaff',2)+'<circle cx="43" cy="54" r="3" fill="#fff"/>';
+ else b=((c===65||c===82)?dark:pale)+drops('#35eaff',c<60||c===61||c===80?2:3);
  return '<svg class="wx" viewBox="0 0 64 64" aria-hidden="true">'+b+'</svg>'}
 
 /* ---------- map ---------- */
@@ -67,11 +67,11 @@ var map=L.map('map',{zoomControl:false,attributionControl:false,dragging:false,s
 map.createPane('land').style.zIndex=200;
 var landCanvas=L.canvas({pane:'land'}),lineCanvas=L.canvas({pane:'lines'});
 function shape(g,pane,style){style.interactive=false;return L.geoJSON(g,{pane:pane,interactive:false,renderer:pane==='land'?landCanvas:lineCanvas,style:style})}
-shape(MAP.worldLand,'land',{fillColor:'#1b2c37',fillOpacity:1,color:'#4d6675',weight:1}).addTo(map);
-shape(MAP.usLand,'land',{fillColor:'#1b2c37',fillOpacity:1,color:'#6f8896',weight:1.5}).addTo(map);
-var counties=shape(MAP.counties,'land',{color:'#31454f',weight:1});
-shape(MAP.borders,'lines',{color:'#8ba3b0',weight:1.5,opacity:.75}).addTo(map);
-shape(MAP.states,'lines',{color:'#9fb4bf',weight:1.8,opacity:.8}).addTo(map);
+shape(MAP.worldLand,'land',{fillColor:'#05160d',fillOpacity:1,color:'#1c6b45',weight:1}).addTo(map);
+shape(MAP.usLand,'land',{fillColor:'#05160d',fillOpacity:1,color:'#2bd673',weight:1.5}).addTo(map);
+var counties=shape(MAP.counties,'land',{color:'#124a2d',weight:1});
+shape(MAP.borders,'lines',{color:'#27b864',weight:1.5,opacity:.75}).addTo(map);
+shape(MAP.states,'lines',{color:'#35e07c',weight:1.8,opacity:.8}).addTo(map);
 var cityLayer=L.layerGroup().addTo(map), shownCities=[];
 
 /* The radar centre is the open area right of the panel, not the middle of the screen. */
@@ -240,7 +240,7 @@ function showRadar(s){
   $('qfuture').hidden=!player.has('future')
  }
  radarText(s.future?'Future radar, +'+Math.max(1,Math.round((s.time-now)/3600))+' hr':now-s.newest>25*60?'Radar delayed':s.latest?'Live radar, '+age(now-s.newest):'Past radar',(isToday(t)?'':fmt(t,{weekday:'short'})+' ')+hm(t));
- $('track').style.background='linear-gradient(90deg,#35505f '+s.now*100+'%,#28505f '+s.now*100+'%)';
+ $('track').style.background='linear-gradient(90deg,#17603a '+s.now*100+'%,#5a1c56 '+s.now*100+'%)';
  $('done').style.width=Math.min(s.pos,s.now)*100+'%';$('ahead').style.left=s.now*100+'%';$('ahead').style.width=Math.max(0,s.pos-s.now)*100+'%'}
 
 /* ---------- weather and alerts ---------- */
@@ -515,14 +515,14 @@ function loadScores(){
   }).filter(function(g){return g.home&&g.away&&g.home.name!=='TBD'&&g.away.name!=='TBD'});
   var first=!scoreGot;scoreGot=Date.now();
   var by={},moved=false;games.forEach(function(g){by[g.id]=g});
-  [].forEach.call($('run').querySelectorAll('[data-g]'),function(n){var g=by[n.getAttribute('data-g')],t=g&&gameText(g);if(t&&n.lastChild.nodeValue!==t){n.lastChild.nodeValue=t;moved=true}});
+  [].forEach.call($('run').querySelectorAll('[data-g]'),function(n){var g=by[n.getAttribute('data-g')],t=g&&gameText(g);if(t&&n.lastChild.nodeValue!==t){n.firstChild.textContent=g.state==='in'?'NFL live':'NFL';n.lastChild.nodeValue=t;moved=true}});
   if(moved)tw=$('run').offsetWidth;
   /* the first scores join the pass already running, off to the right, rather than wait minutes for the next one */
   if(first&&shown&&games.length&&!$('run').querySelector('[data-g]'))joinScores()}).catch(function(){})}
 function joinScores(){
- var r=$('run'),edge=r.parentNode.offsetWidth,at=null;if(liveAlerts().some(urgent))return;
- [].some.call(r.children,function(n){if(n.offsetLeft+tx>edge){at=n;return true}});
- scoreItems().forEach(function(t){r.insertBefore(tickerNode(t),at)});tw=r.offsetWidth}
+ var r=$('run'),edge=r.parentNode.offsetWidth;if(liveAlerts().some(urgent))return;
+ var later=[].filter.call(r.children,function(n){return n.offsetLeft+tx>edge});
+ scoreItems().forEach(function(t){r.insertBefore(tickerNode(t),later.length?later[Math.floor(Math.random()*later.length)]:null)});tw=r.offsetWidth}
 function gameText(g){
  var a=g.away,h=g.home;
  if(g.state==='pre')return a.name+' at '+h.name+', '+(g.tbd?fmt(g.at/1000,{weekday:'short'})+', time to be set':fmt(g.at/1000,{weekday:'short',hour:'numeric',minute:'2-digit'}));
@@ -533,7 +533,7 @@ function scoreItems(){
  var n=Date.now(),pick=function(st){return games.filter(function(g){return g.state===st}).sort(function(a,b){return a.at-b.at})};
  if(!ticks('nfl'))return[];
  var l=(n-scoreGot<10*MIN?pick('in'):[]).concat(pick('post').filter(function(g){return n-g.at<4*864e5}).reverse(),pick('pre').filter(function(g){return g.at>n-6*36e5&&g.at-n<8*864e5}).slice(0,5));
- return l.map(function(g,i){return{label:i?'':g.state==='in'?'NFL live':'NFL',text:gameText(g),id:g.id}})}
+ return l.map(function(g,i){return{label:g.state==='in'?'NFL live':'NFL',text:gameText(g),id:g.id}})}
 function headlines(k){
  var l=[];Fun.news[k].forEach(function(s){(news[s[1]]||[]).forEach(function(p){if(Date.now()-p.at<21*864e5)l.push({text:p.text+' ('+s[0]+')',at:p.at})})});
  return l.sort(function(a,b){return b.at-a.at}).slice(0,12).map(function(x){return x.text})}
@@ -547,15 +547,17 @@ function extraItems(){
  add('jokes','Joke',jokes,2);add('facts','Did you know',facts,2);
  if(news.day&&news.day.k===today())add('day','On this day',news.day.list,2);
  if(ticks('moon'))g.push([{label:'Moon',text:Fun.moon(Date.now())}],some('count',Fun.countdowns(new Date()),1).map(function(t){return{label:'',text:t}}));
- /* one from each kind in turn, so no subject runs on */
- var out=[];while(g.length){g=g.filter(function(l){if(l.length)out.push(l.shift());return l.length})}
- return out}
+ return[].concat.apply([],g)}
 function tickerItems(){
  var w=weatherItems().map(function(t){return{label:'',text:t}});
  if(liveAlerts().some(urgent))return w; /* warnings: weather only */
- var x=extraItems(),nfl=scoreItems(),out=[],lead=liveAlerts().length+(wx?3:0),step=Math.max(1,x.length/Math.max(1,w.length-lead)),due=0;
- w.forEach(function(t,i){out.push(t);if(nfl.length&&(i>=lead-1||i===w.length-1)){out=out.concat(nfl);nfl=[]}if(i>=lead-1){due+=step;while(due>=1&&x.length){out.push(x.shift());due--}}});
- return out.concat(x)}
+ /* Alerts lead. Everything else is drawn at random, avoiding two of a kind in a row where it can. */
+ var lead=liveAlerts().length,out=w.slice(0,lead),bag=w.slice(lead).concat(extraItems(),scoreItems()),last='';
+ while(bag.length){
+  var k=0;for(var go=0;go<6;go++){k=Math.floor(Math.random()*bag.length);if(kind(bag[k])!==last)break}
+  last=kind(bag[k]);out.push(bag.splice(k,1)[0])}
+ return out}
+function kind(t){return t.id?'nfl':t.label||'weather'}
 function longDay(t){return fmt(t+43200,{weekday:'long',month:'short',day:'numeric'})}
 function tickerNode(t){var n=el('span','',t.label?'':t.text);if(t.id)n.setAttribute('data-g',t.id);if(t.label){n.appendChild(el('b','',t.label));n.appendChild(document.createTextNode(t.text))}return n}
 function buildTicker(){

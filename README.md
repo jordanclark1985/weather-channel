@@ -53,7 +53,14 @@ runs the page itself; the phone sends its location, units and ticker choices. It
 `https://jordanclark1985.github.io/weather-channel/?cast=1`, then set `CAST_ID` in `src/app.js` and rebuild. Until the
 app is published there, it only works on TVs registered in the console. iPhone browsers cannot cast.
 
+## Look
+
+The 80s sci-fi colors live in `src/theme.css` and the variables at the top of `src/style.css` and `src/quest.css`. Artwork is recolored
+by a pink-to-green layer; `art/usa-neon.webp` has it baked in (`art/usa.webp` is the original). Radar rain colors stay standard.
+
 ## Ticker
+
+After any alerts, items run in random order, reshuffled each pass.
 
 The **Ticker** button chooses what scrolls along the bottom and adds your own messages, which stay on that screen.
 Headlines come straight from beer and whiskey sites every 30 minutes (`news` in `src/fun.js`); jokes and facts are in
